@@ -1,0 +1,130 @@
+<?php
+
+namespace local\newsletterplugin\services;
+
+use Craft;
+use local\newsletterplugin\editions\EditionMap;
+use local\newsletterplugin\editions\Feature;
+use local\newsletterplugin\editions\Limit;
+use local\newsletterplugin\Plugin;
+use yii\base\Component;
+use yii\base\InvalidArgumentException;
+use yii\web\ForbiddenHttpException;
+
+/**
+ * Answers one question for the whole plugin: "can this site use X?"
+ *
+ * Controllers, services, queue jobs and templates all ask this service.
+ * It reads the rules from EditionMap and compares them with the edition
+ * the site is running.
+ *
+ * PHP:  Plugin::getInstance()->getFeatures()->isEnabled(Feature::CSV_EXPORT)
+ * Twig: plugin('newsletter-plugin').features.isEnabled('csvExport')
+ */
+class Features extends Component
+{
+    /**
+     * Whether the current edition includes a feature.
+     * Use it to show or hide something, such as a button.
+     */
+    public function isEnabled(string $feature): bool
+    {
+        return Plugin::getInstance()->is($this->getMinimumEdition($feature), '>=');
+    }
+
+    /**
+     * Stops the request with a 403 error if the current edition doesn't include a feature.
+     *
+     * Call it at the top of a controller action. Hiding the button is not
+     * enough, because anyone can still open the URL directly.
+     *
+     * @throws ForbiddenHttpException
+     */
+    public function requireEnabled(string $feature): void
+    {
+        if ($this->isEnabled($feature)) {
+            return;
+        }
+
+        throw new ForbiddenHttpException(Craft::t('newsletter-plugin', '{feature} requires the {edition} edition.', [
+            'feature' => Craft::t('newsletter-plugin', Feature::LABELS[$feature]),
+            'edition' => ucfirst($this->getMinimumEdition($feature)),
+        ]));
+    }
+
+    /**
+     * The lowest edition that includes a feature.
+     *
+     * @throws InvalidArgumentException if the feature isn't in EditionMap. A typo must
+     * fail loudly here, otherwise it could unlock a paid feature without anyone noticing.
+     */
+    public function getMinimumEdition(string $feature): string
+    {
+        return EditionMap::FEATURES[$feature]
+            ?? throw new InvalidArgumentException("Unknown feature: $feature");
+    }
+
+    /** Whether the site can still upgrade, so pages know when to offer Pro. */
+    public function canUpgrade(): bool
+    {
+        return Plugin::getInstance()->is(Plugin::EDITION_PRO, '<');
+    }
+
+    /**
+     * What a Lite site gains by upgrading, for the upgrade popup.
+     * Read from EditionMap, so the popup stays right when a feature moves.
+     *
+     * @return string[]
+     */
+    public function getProBenefits(): array
+    {
+        $benefits = [];
+
+        foreach (array_keys(EditionMap::LIMITS) as $limit) {
+            $isLimitedInLite = $this->getLimitForEdition($limit, Plugin::EDITION_LITE) !== null;
+            $isLimitedInPro = $this->getLimitForEdition($limit, Plugin::EDITION_PRO) !== null;
+
+            if ($isLimitedInLite && !$isLimitedInPro) {
+                $benefits[] = Limit::UNLIMITED_LABELS[$limit];
+            }
+        }
+
+        foreach (EditionMap::FEATURES as $feature => $minimumEdition) {
+            if ($minimumEdition === Plugin::EDITION_PRO) {
+                $benefits[] = Feature::LABELS[$feature];
+            }
+        }
+
+        return $benefits;
+    }
+
+    /** The highest number the current edition allows, or null for unlimited. */
+    public function getLimit(string $limit): ?int
+    {
+        return $this->getLimitForEdition($limit, Plugin::getInstance()->edition);
+    }
+
+    /**
+     * Whether one more item can be created when $currentCount already exist.
+     *
+     * Only creating is blocked. A site that goes from Pro back to Lite keeps
+     * everything above the limit, because changing edition must never lose data.
+     */
+    public function canAddMore(string $limit, int $currentCount): bool
+    {
+        $max = $this->getLimit($limit);
+
+        return $max === null || $currentCount < $max;
+    }
+
+    /**
+     * @throws InvalidArgumentException if the limit isn't in EditionMap
+     */
+    private function getLimitForEdition(string $limit, string $edition): ?int
+    {
+        $maxByEdition = EditionMap::LIMITS[$limit]
+            ?? throw new InvalidArgumentException("Unknown limit: $limit");
+
+        return $maxByEdition[$edition];
+    }
+}

@@ -1,0 +1,17 @@
+/* Hidden until Garnish.Modal opens it. */
+#newsletter-upgrade-modal {
+    display: none;
+    max-width: 440px;
+}
+
+#newsletter-upgrade-modal .newsletter-upgrade-price {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 14px 0;
+}
+
+#newsletter-upgrade-modal ul {
+    list-style: disc;
+    padding-inline-start: 20px;
+}

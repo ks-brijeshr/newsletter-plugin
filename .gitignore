@@ -1,0 +1,13 @@
+# Composer packages (only needed for the ECS and PHPStan checks)
+/vendor
+composer.lock
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+
+# Personal Claude Code settings
+.claude/settings.local.json
+CLAUDE.local.md
+CLAUDE.md

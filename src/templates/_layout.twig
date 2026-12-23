@@ -1,0 +1,19 @@
+{# Base layout for every page of the plugin. Adds the "Upgrade to Pro" button and popup in Lite. #}
+{% extends '_layouts/cp' %}
+
+{% set canUpgrade = plugin('newsletter-plugin').features.canUpgrade() %}
+
+{% if canUpgrade %}
+    {% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\upgrade\\UpgradeAsset') %}
+    {% html at endBody %}
+        {% include 'newsletter-plugin/_components/upgrade-modal' %}
+    {% endhtml %}
+{% endif %}
+
+{% block actionButton %}
+    {% if canUpgrade %}
+        <button type="button" class="btn submit" data-upgrade="{{ 'Get every feature of the plugin.'|t('newsletter-plugin') }}">
+            {{ 'Upgrade to Pro'|t('newsletter-plugin') }}
+        </button>
+    {% endif %}
+{% endblock %}

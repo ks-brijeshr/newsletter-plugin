@@ -1,0 +1,44 @@
+{# Overview page. Rendered by OverviewController::actionIndex(). #}
+{% extends 'newsletter-plugin/_layout' %}
+
+{% set title = 'Newsletter Plugin'|t('newsletter-plugin') %}
+
+{% block content %}
+    <h2>{{ 'Current edition: {edition}'|t('newsletter-plugin', { edition: edition|capitalize }) }}</h2>
+
+    <p>
+        {{ 'Lists allowed: {limit}'|t('newsletter-plugin', {
+            limit: listLimit ?? 'Unlimited'|t('newsletter-plugin'),
+        }) }}
+    </p>
+
+    {# Remove this line once every feature is built. #}
+    <p class="light">{{ 'Features are built one at a time, so some of these don’t have a page yet.'|t('newsletter-plugin') }}</p>
+
+    <table class="data fullwidth">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'Feature'|t('newsletter-plugin') }}</th>
+                <th scope="col">{{ 'Included from'|t('newsletter-plugin') }}</th>
+                <th scope="col">{{ 'On this site'|t('newsletter-plugin') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for feature in features %}
+                <tr>
+                    <th scope="row">{{ feature.label|t('newsletter-plugin') }}</th>
+                    <td>{{ feature.minimumEdition|capitalize }}</td>
+                    <td>
+                        <span class="status {{ feature.enabled ? 'green' : 'red' }}"></span>
+                        {{ (feature.enabled ? 'Included' : 'Locked')|t('newsletter-plugin') }}
+                        {% if not feature.enabled %}
+                            <button type="button" class="btn small" data-upgrade="{{ '{feature} is a Pro feature.'|t('newsletter-plugin', { feature: feature.label|t('newsletter-plugin') }) }}">
+                                {{ 'Upgrade'|t('newsletter-plugin') }}
+                            </button>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

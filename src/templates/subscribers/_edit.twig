@@ -1,0 +1,67 @@
+{# Add or edit one subscriber. The form posts to SubscribersController::actionSave(). #}
+{% extends 'newsletter-plugin/_layout' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = (subscriber.id ? 'Edit subscriber' : 'New subscriber')|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'subscribers' %}
+{% set fullPageForm = true %}
+{% set crumbs = [
+    { label: 'Subscribers'|t('newsletter-plugin'), url: cpUrl('newsletter-plugin/subscribers') },
+] %}
+
+{% set statusOptions = [] %}
+{% for value, label in constant('local\\newsletterplugin\\models\\Subscriber::STATUSES') %}
+    {% set statusOptions = statusOptions|merge([{ value: value, label: label|t('newsletter-plugin') }]) %}
+{% endfor %}
+
+{% block content %}
+    {{ actionInput('newsletter-plugin/subscribers/save') }}
+    {{ redirectInput('newsletter-plugin/subscribers') }}
+    {% if subscriber.id %}{{ hiddenInput('subscriberId', subscriber.id) }}{% endif %}
+
+    {{ forms.textField({
+        label: 'Email'|t('newsletter-plugin'),
+        name: 'email',
+        id: 'email',
+        type: 'email',
+        value: subscriber.email,
+        errors: subscriber.getErrors('email'),
+        required: true,
+        autofocus: true,
+    }) }}
+
+    {{ forms.textField({
+        label: 'First name'|t('newsletter-plugin'),
+        name: 'firstName',
+        id: 'firstName',
+        value: subscriber.firstName,
+        errors: subscriber.getErrors('firstName'),
+    }) }}
+
+    {{ forms.textField({
+        label: 'Last name'|t('newsletter-plugin'),
+        name: 'lastName',
+        id: 'lastName',
+        value: subscriber.lastName,
+        errors: subscriber.getErrors('lastName'),
+    }) }}
+
+    {{ forms.textField({
+        label: 'Phone'|t('newsletter-plugin'),
+        name: 'phone',
+        id: 'phone',
+        type: 'tel',
+        value: subscriber.phone,
+        errors: subscriber.getErrors('phone'),
+    }) }}
+
+    {{ forms.selectField({
+        label: 'Status'|t('newsletter-plugin'),
+        instructions: 'Only subscribed people get campaigns.'|t('newsletter-plugin'),
+        name: 'status',
+        id: 'status',
+        value: subscriber.status,
+        options: statusOptions,
+        errors: subscriber.getErrors('status'),
+    }) }}
+{% endblock %}

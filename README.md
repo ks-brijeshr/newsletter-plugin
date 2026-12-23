@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. The upgrade popup works now, and the PayPal payment comes next.
+> **In progress:** features are being added one at a time. Subscribers and the upgrade popup work now,, and the PayPal payment comes next.
 
 ## Lite and Pro
 

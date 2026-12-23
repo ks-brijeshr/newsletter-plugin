@@ -6,7 +6,9 @@ use Craft;
 use craft\base\Plugin as BasePlugin;
 use craft\events\RegisterUrlRulesEvent;
 use craft\web\UrlManager;
+use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\services\Features;
+use local\newsletterplugin\services\Subscribers;
 use yii\base\Event;
 
 /**
@@ -16,6 +18,7 @@ use yii\base\Event;
  * This class only connects the parts together; the real work is in the services.
  *
  * @property-read Features $features
+ * @property-read Subscribers $subscribers
  */
 class Plugin extends BasePlugin
 {
@@ -23,7 +26,7 @@ class Plugin extends BasePlugin
     public const EDITION_PRO = 'pro';
 
     /** Version of the plugin's database tables. Raise it with every new migration. */
-    public string $schemaVersion = '1.0.0';
+    public string $schemaVersion = '1.1.0';
 
     /** Adds the plugin to the control panel's main menu. */
     public bool $hasCpSection = true;
@@ -51,6 +54,7 @@ class Plugin extends BasePlugin
         return [
             'components' => [
                 'features' => Features::class,
+                'subscribers' => Subscribers::class,
             ],
         ];
     }
@@ -67,6 +71,30 @@ class Plugin extends BasePlugin
         return $this->get('features');
     }
 
+    public function getSubscribers(): Subscribers
+    {
+        return $this->get('subscribers');
+    }
+
+    /** The plugin's menu item and the pages under it. */
+    public function getCpNavItem(): ?array
+    {
+        $item = parent::getCpNavItem();
+        $item['subnav']['overview'] = [
+            'label' => Craft::t('newsletter-plugin', 'Overview'),
+            'url' => 'newsletter-plugin',
+        ];
+
+        if ($this->getFeatures()->isEnabled(Feature::SUBSCRIBERS)) {
+            $item['subnav']['subscribers'] = [
+                'label' => Craft::t('newsletter-plugin', 'Subscribers'),
+                'url' => 'newsletter-plugin/subscribers',
+            ];
+        }
+
+        return $item;
+    }
+
     /** Connects control panel URLs to controller actions. */
     private function registerCpRoutes(): void
     {
@@ -75,6 +103,9 @@ class Plugin extends BasePlugin
             UrlManager::EVENT_REGISTER_CP_URL_RULES,
             function(RegisterUrlRulesEvent $event) {
                 $event->rules['newsletter-plugin'] = 'newsletter-plugin/overview/index';
+                $event->rules['newsletter-plugin/subscribers'] = 'newsletter-plugin/subscribers/index';
+                $event->rules['newsletter-plugin/subscribers/new'] = 'newsletter-plugin/subscribers/edit';
+                $event->rules['newsletter-plugin/subscribers/<subscriberId:\d+>'] = 'newsletter-plugin/subscribers/edit';
             }
         );
     }

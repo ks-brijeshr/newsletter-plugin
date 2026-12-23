@@ -46,7 +46,7 @@ class Features extends Component
             return;
         }
 
-        throw new ForbiddenHttpException(Craft::t('newsletter-plugin', '{feature} requires the {edition} edition.', [
+        throw new ForbiddenHttpException(Craft::t('newsletter-plugin', 'Upgrade to {edition} to use this feature: {feature}.', [
             'feature' => Craft::t('newsletter-plugin', Feature::LABELS[$feature]),
             'edition' => ucfirst($this->getMinimumEdition($feature)),
         ]));

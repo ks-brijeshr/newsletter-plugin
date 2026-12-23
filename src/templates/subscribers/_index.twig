@@ -1,0 +1,49 @@
+{# List of subscribers. Craft's own table loads the rows from SubscribersController::actionTableData(). #}
+{% extends 'newsletter-plugin/_layout' %}
+
+{% set title = 'Subscribers'|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'subscribers' %}
+
+{% do view.registerAssetBundle('craft\\web\\assets\\admintable\\AdminTableAsset') %}
+{% do view.registerTranslations('newsletter-plugin', [
+    'Added',
+    'Email',
+    'Name',
+    'No subscribers yet.',
+    'Phone',
+    'Status',
+    'subscriber',
+    'subscribers',
+]) %}
+
+{% block actionButton %}
+    {{ parent() }}
+    <a class="btn submit add icon" href="{{ cpUrl('newsletter-plugin/subscribers/new') }}">
+        {{ 'New subscriber'|t('newsletter-plugin') }}
+    </a>
+{% endblock %}
+
+{% block content %}
+    <div id="newsletter-subscribers"></div>
+{% endblock %}
+
+{% js %}
+    new Craft.VueAdminTable({
+        container: '#newsletter-subscribers',
+        columns: [
+            { name: '__slot:title', title: Craft.t('newsletter-plugin', 'Email') },
+            { name: 'name', title: Craft.t('newsletter-plugin', 'Name') },
+            { name: 'phone', title: Craft.t('newsletter-plugin', 'Phone') },
+            { name: 'subscriberStatus', title: Craft.t('newsletter-plugin', 'Status') },
+            { name: 'dateAdded', title: Craft.t('newsletter-plugin', 'Added') },
+        ],
+        tableDataEndpoint: 'newsletter-plugin/subscribers/table-data',
+        deleteAction: 'newsletter-plugin/subscribers/delete',
+        itemLabels: {
+            singular: Craft.t('newsletter-plugin', 'subscriber'),
+            plural: Craft.t('newsletter-plugin', 'subscribers'),
+        },
+        emptyMessage: Craft.t('newsletter-plugin', 'No subscribers yet.'),
+        perPage: 50,
+    });
+{% endjs %}

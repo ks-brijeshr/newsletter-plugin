@@ -2,6 +2,8 @@
 {% extends 'newsletter-plugin/_layout' %}
 
 {% set title = 'Newsletter Plugin'|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'overview' %}
+{% set upgradeIsMainAction = true %}
 
 {% block content %}
     <h2>{{ 'Current edition: {edition}'|t('newsletter-plugin', { edition: edition|capitalize }) }}</h2>

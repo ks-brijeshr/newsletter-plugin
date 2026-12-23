@@ -12,8 +12,10 @@
 
 {% block actionButton %}
     {% if canUpgrade %}
-        <button type="button" class="btn submit" data-upgrade="{{ 'Get every feature of the plugin.'|t('newsletter-plugin') }}">
+        {# Red only on pages where upgrading is the main action. Elsewhere, Save or New is. #}
+        <button type="button" class="btn{{ (upgradeIsMainAction ?? false) ? ' submit' }}" data-upgrade="{{ 'Get every feature of the plugin.'|t('newsletter-plugin') }}">
             {{ 'Upgrade to Pro'|t('newsletter-plugin') }}
         </button>
     {% endif %}
+    {{ parent() }}
 {% endblock %}

@@ -2,7 +2,6 @@
 
 namespace local\newsletterplugin\controllers;
 
-use craft\web\Controller;
 use local\newsletterplugin\editions\EditionMap;
 use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\editions\Limit;
@@ -12,14 +11,10 @@ use yii\web\Response;
 /**
  * The plugin's first control panel page: which edition is active and what it includes.
  */
-class OverviewController extends Controller
+class OverviewController extends BaseCpController
 {
     public function actionIndex(): Response
     {
-        // Craft checks this itself for /admin/newsletter-plugin URLs, but not when the
-        // action is called directly through /admin/actions/newsletter-plugin/...
-        $this->requirePermission('accessPlugin-newsletter-plugin');
-
         $plugin = Plugin::getInstance();
         $features = [];
 

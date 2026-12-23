@@ -2,6 +2,7 @@
 
 namespace local\newsletterplugin;
 
+use Craft;
 use craft\base\Plugin as BasePlugin;
 use craft\events\RegisterUrlRulesEvent;
 use craft\web\UrlManager;
@@ -29,15 +30,19 @@ class Plugin extends BasePlugin
 
     /**
      * The plugin's editions, from lowest to highest. Craft compares editions
-     * by their position in this list, so the order matters. A new install
-     * starts on the first one.
+     * by their position in this list, so the order matters.
+     *
+     * Until the plugin is installed, Lite is the only one. With two editions,
+     * Craft's terminal installer asks which one to use, and anyone could
+     * answer Pro without paying.
      */
     public static function editions(): array
     {
-        return [
-            self::EDITION_LITE,
-            self::EDITION_PRO,
-        ];
+        $isInstalled = Craft::$app->getPlugins()->getStoredPluginInfo('newsletter-plugin') !== null;
+
+        return $isInstalled
+            ? [self::EDITION_LITE, self::EDITION_PRO]
+            : [self::EDITION_LITE];
     }
 
     /** Registers the plugin's services. */

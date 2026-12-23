@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** the Lite and Pro editions and the upgrade popup work now. The other features are being added one at a time.
+> **In progress:** features are being added one at a time. The upgrade popup works now, and the PayPal payment comes next.
 
 ## Lite and Pro
 
@@ -16,7 +16,7 @@ This is a practice plugin for local sites. It is not on the Craft Plugin Store, 
 | Forms | Subscribe form, unsubscribe link | Same as Lite |
 | Reports | Sent, failed, unsubscribed | Date filter, export |
 
-Pro includes everything in Lite. Switching edition never deletes your data.
+Pro includes everything in Lite. Upgrading keeps all your data.
 
 ## Requirements
 
@@ -34,30 +34,13 @@ Pro includes everything in Lite. Switching edition never deletes your data.
    php craft plugin/install newsletter-plugin
    ```
 
-3. Open the control panel and click **Newsletter Plugin** in the menu.
+   Instead of the last command, you can install it in the control panel: go to **Settings → Plugins**, click the gear icon next to Newsletter Plugin, and choose **Install**.
 
-A new install starts on Lite.
+3. Open the control panel and click **Newsletter Plugin** in the menu. Every free feature is ready to use.
 
 ## Upgrade to Pro
 
-Click **Upgrade to Pro**, or **Upgrade** next to any locked feature, to see the price and what Pro adds. Paying with PayPal is the next feature to be built.
-
-Until then, or to test quickly without paying, switch the edition with a command:
-
-```bash
-php craft project-config/set plugins.newsletter-plugin.edition pro
-php craft project-config/set plugins.newsletter-plugin.edition lite
-```
-
-## Change what is free and what is paid
-
-Open `src/editions/EditionMap.php` and change the feature's line. For example, this makes CSV export free:
-
-```php
-Feature::CSV_EXPORT => Plugin::EDITION_LITE, // was Plugin::EDITION_PRO
-```
-
-The number of free lists is in the same file. The Pro price is in `src/editions/ProPlan.php`.
+Open the plugin, click **Upgrade to Pro** and pay with PayPal. Pro features unlock right after the payment.
 
 ## Uninstall
 

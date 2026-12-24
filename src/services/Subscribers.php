@@ -6,15 +6,18 @@ use Craft;
 use craft\db\Query;
 use craft\helpers\Db;
 use local\newsletterplugin\db\Table;
+use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\models\Subscriber;
 use local\newsletterplugin\Plugin;
 use local\newsletterplugin\records\SubscriberRecord;
 use yii\base\Component;
 use yii\base\InvalidArgumentException;
+use yii\db\IntegrityException;
+use yii\web\ForbiddenHttpException;
 
 /**
- * Reads and writes subscribers. All database code for them is here, so the
- * control panel now, and the subscribe form and CSV import later, share the same rules.
+ * Reads and writes subscribers. All database code for them is here, so the control
+ * panel and other code now, and the subscribe form and CSV import later, share the same rules.
  */
 class Subscribers extends Component
 {
@@ -43,16 +46,14 @@ class Subscribers extends Component
     /** One subscriber, together with the lists they are on. */
     public function getSubscriberById(int $id): ?Subscriber
     {
-        $row = $this->createQuery()->where(['id' => $id])->one();
+        return $this->findSubscriber(['id' => $id]);
+    }
 
-        if (!$row) {
-            return null;
-        }
-
-        $subscriber = new Subscriber($row);
-        $subscriber->listIds = Plugin::getInstance()->getLists()->getListIdsBySubscriberId($id);
-
-        return $subscriber;
+    /** Like getSubscriberById(), but finds the person by their email. */
+    public function getSubscriberByEmail(string $email): ?Subscriber
+    {
+        // Emails are saved trimmed and in lowercase. See the rules in Subscriber.
+        return $this->findSubscriber(['email' => mb_strtolower(trim($email))]);
     }
 
     /**
@@ -60,6 +61,7 @@ class Subscribers extends Component
      *
      * @return bool false if the details aren't valid. The reasons are in $subscriber->getErrors().
      * @throws InvalidArgumentException if the subscriber was deleted in the meantime
+     * @throws IntegrityException if another request saved the same email at the same moment
      */
     public function saveSubscriber(Subscriber $subscriber): bool
     {
@@ -93,10 +95,76 @@ class Subscribers extends Component
         return true;
     }
 
+    /**
+     * Puts someone on a list, and creates the subscriber if the email is new.
+     *
+     * This is the method for code outside the plugin, for example when a user
+     * finishes a course. No controller runs before it, so it checks the edition itself.
+     *
+     * Every problem is thrown, not returned. A caller that ignores the result
+     * must not lose a subscriber without anyone noticing.
+     *
+     * @throws ForbiddenHttpException if the edition doesn't include subscribers or lists
+     * @throws InvalidArgumentException if the list doesn't exist or the email isn't valid
+     */
+    public function addToList(string $email, string $listName): void
+    {
+        $plugin = Plugin::getInstance();
+        $plugin->getFeatures()->requireEnabled(Feature::SUBSCRIBERS);
+        $plugin->getFeatures()->requireEnabled(Feature::LISTS);
+
+        // A missing list isn't created. A typo would make a new list, and Lite allows only a few.
+        $list = $plugin->getLists()->getListByName($listName)
+            ?? throw new InvalidArgumentException("No list exists with the name “{$listName}”.");
+
+        $subscriber = $this->getSubscriberByEmail($email) ?? $this->createSubscriber($email);
+
+        // Only the list is added. Someone who unsubscribed stays unsubscribed.
+        $plugin->getLists()->addSubscriberToList($subscriber->id, $list->id);
+    }
+
     /** Returns false if there was nothing to delete. */
     public function deleteSubscriberById(int $id): bool
     {
         return Db::delete(Table::SUBSCRIBERS, ['id' => $id]) > 0;
+    }
+
+    /**
+     * Creates a subscriber from only an email.
+     *
+     * Another request can create the same person at the same moment. Then this
+     * one can't be saved, and the subscriber that already exists is returned.
+     *
+     * @throws InvalidArgumentException if the email isn't valid
+     */
+    private function createSubscriber(string $email): Subscriber
+    {
+        $subscriber = new Subscriber(['email' => $email]);
+
+        try {
+            if ($this->saveSubscriber($subscriber)) {
+                return $subscriber;
+            }
+        } catch (IntegrityException) {
+            // The table's unique index refused the email, so it exists by now.
+        }
+
+        return $this->getSubscriberByEmail($email)
+            ?? throw new InvalidArgumentException("Couldn’t add “{$email}”. " . implode(' ', $subscriber->getErrorSummary(true)));
+    }
+
+    private function findSubscriber(array $condition): ?Subscriber
+    {
+        $row = $this->createQuery()->where($condition)->one();
+
+        if (!$row) {
+            return null;
+        }
+
+        $subscriber = new Subscriber($row);
+        $subscriber->listIds = Plugin::getInstance()->getLists()->getListIdsBySubscriberId($subscriber->id);
+
+        return $subscriber;
     }
 
     private function createQuery(): Query

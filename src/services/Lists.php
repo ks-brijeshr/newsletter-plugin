@@ -44,6 +44,13 @@ class Lists extends Component
         return $row ? new SubscriberList($row) : null;
     }
 
+    public function getListByName(string $name): ?SubscriberList
+    {
+        $row = $this->createQuery()->where(['lists.name' => trim($name)])->one();
+
+        return $row ? new SubscriberList($row) : null;
+    }
+
     /**
      * Saves a new or existing list.
      *
@@ -105,13 +112,32 @@ class Lists extends Component
      */
     public function saveSubscriberLists(int $subscriberId, array $listIds): void
     {
-        Db::delete(Table::LISTS_SUBSCRIBERS, ['subscriberId' => $subscriberId]);
+        $currentIds = $this->getListIdsBySubscriberId($subscriberId);
+        $removedIds = array_diff($currentIds, $listIds);
+        $addedIds = array_diff($listIds, $currentIds);
+
+        // Without this check, MySQL locks part of the table even when there is nothing
+        // to delete, and two new subscribers saved at the same moment block each other.
+        if ($removedIds) {
+            Db::delete(Table::LISTS_SUBSCRIBERS, ['subscriberId' => $subscriberId, 'listId' => $removedIds]);
+        }
 
         Db::batchInsert(
             Table::LISTS_SUBSCRIBERS,
             ['listId', 'subscriberId'],
-            array_map(fn(int $listId) => [$listId, $subscriberId], $listIds),
+            array_map(fn(int $listId) => [$listId, $subscriberId], $addedIds),
         );
+    }
+
+    /**
+     * Puts a subscriber on one more list. Does nothing if they are already on it.
+     *
+     * Unlike saveSubscriberLists(), it never takes anyone off a list, so two calls
+     * at the same moment can't undo each other.
+     */
+    public function addSubscriberToList(int $subscriberId, int $listId): void
+    {
+        Db::upsert(Table::LISTS_SUBSCRIBERS, ['listId' => $listId, 'subscriberId' => $subscriberId], false);
     }
 
     private function createQuery(): Query

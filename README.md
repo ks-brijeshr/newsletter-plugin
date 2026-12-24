@@ -53,6 +53,26 @@ Payments go through PayPal's sandbox, so no real money is used. Set it up once:
 
 Then open the plugin as an admin, click **Upgrade to Pro** and pay with the Personal account. Pro features unlock right after the payment.
 
+## Add subscribers from your own code
+
+Your site's code can put someone on a list, for example when they finish a course:
+
+```php
+use local\newsletterplugin\Plugin as NewsletterPlugin;
+
+NewsletterPlugin::getInstance()->getSubscribers()->addToList('ana@example.com', 'Customers');
+```
+
+- If the email is new, the subscriber is created.
+- If the person is already a subscriber, only the list is added. Their details, other lists and status stay the same, so someone who unsubscribed stays unsubscribed.
+- The list must already exist. A wrong list name or an invalid email throws a `yii\base\InvalidArgumentException`.
+
+The same from the terminal:
+
+```bash
+php craft newsletter-plugin/subscribers/add-to-list ana@example.com "Customers"
+```
+
 ## Uninstall
 
 This also deletes the plugin's data, including the saved payment. If you install the plugin again, it starts on Lite.

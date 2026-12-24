@@ -22,11 +22,12 @@ use yii\web\ForbiddenHttpException;
 class Subscribers extends Component
 {
     /**
-     * One page of subscribers, newest first. Their lists are not loaded.
+     * Subscribers, newest first. Their lists are not loaded.
      *
+     * @param int|null $limit null returns every subscriber
      * @return Subscriber[]
      */
-    public function getSubscribers(int $offset, int $limit): array
+    public function getSubscribers(int $offset = 0, ?int $limit = null): array
     {
         $rows = $this->createQuery()
             // The ID decides the order when several were added in the same second.

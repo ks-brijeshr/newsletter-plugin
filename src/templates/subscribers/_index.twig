@@ -18,6 +18,16 @@
 
 {% block actionButton %}
     {{ parent() }}
+    {% if canExport %}
+        <a class="btn" data-icon="download" href="{{ cpUrl('newsletter-plugin/subscribers/export') }}">
+            {{ 'Export CSV'|t('newsletter-plugin') }}
+        </a>
+    {% else %}
+        {# Not in this edition, so the button opens the upgrade popup instead. #}
+        <button type="button" class="btn" data-icon="download" data-upgrade="{{ 'CSV export is a Pro feature.'|t('newsletter-plugin') }}">
+            {{ 'Export CSV'|t('newsletter-plugin') }}
+        </button>
+    {% endif %}
     <a class="btn submit add icon" href="{{ cpUrl('newsletter-plugin/subscribers/new') }}">
         {{ 'New subscriber'|t('newsletter-plugin') }}
     </a>

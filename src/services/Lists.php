@@ -104,6 +104,30 @@ class Lists extends Component
     }
 
     /**
+     * The list names of all subscribers at once. An export needs them for
+     * everyone, and one query is much faster than one for each subscriber.
+     *
+     * @return array<int, string[]> Names by subscriber ID. Someone on no list isn't included.
+     */
+    public function getListNamesBySubscriber(): array
+    {
+        $rows = (new Query())
+            ->select(['members.subscriberId', 'lists.name'])
+            ->from(['members' => Table::LISTS_SUBSCRIBERS])
+            ->innerJoin(['lists' => Table::LISTS], '[[lists.id]] = [[members.listId]]')
+            ->orderBy(['lists.name' => SORT_ASC])
+            ->all();
+
+        $namesBySubscriber = [];
+
+        foreach ($rows as $row) {
+            $namesBySubscriber[$row['subscriberId']][] = $row['name'];
+        }
+
+        return $namesBySubscriber;
+    }
+
+    /**
      * Puts a subscriber on exactly these lists, and takes them off all others.
      *
      * Call it inside a transaction, so a failure can't leave the subscriber on no list.

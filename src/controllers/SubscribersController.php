@@ -6,14 +6,16 @@ use Craft;
 use craft\helpers\Html;
 use craft\helpers\UrlHelper;
 use craft\i18n\Locale;
+use craft\web\Response as CraftResponse;
 use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\models\Subscriber;
 use local\newsletterplugin\Plugin;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Control panel pages for subscribers: list, add, edit and delete.
+ * Control panel pages for subscribers: list, add, edit, delete and export.
  */
 class SubscribersController extends BaseCpController
 {
@@ -39,7 +41,9 @@ class SubscribersController extends BaseCpController
 
     public function actionIndex(): Response
     {
-        return $this->renderTemplate('newsletter-plugin/subscribers/_index');
+        return $this->renderTemplate('newsletter-plugin/subscribers/_index', [
+            'canExport' => Plugin::getInstance()->getFeatures()->isEnabled(Feature::CSV_EXPORT),
+        ]);
     }
 
     /** Sends one page of rows to the table on the list page. */
@@ -121,6 +125,29 @@ class SubscribersController extends BaseCpController
         }
 
         return $this->asSuccess();
+    }
+
+    /**
+     * Downloads all subscribers as a CSV file.
+     *
+     * Craft writes the file. It also makes a value such as "=1+1" harmless, because
+     * Excel would run it as a formula.
+     *
+     * @throws ForbiddenHttpException if the edition doesn't include CSV export
+     */
+    public function actionExport(): Response
+    {
+        $plugin = Plugin::getInstance();
+        $plugin->getFeatures()->requireEnabled(Feature::CSV_EXPORT);
+
+        $csv = $plugin->getSubscriberCsv();
+
+        $this->response->format = CraftResponse::FORMAT_CSV;
+        $this->response->formatters[CraftResponse::FORMAT_CSV]['headers'] = $csv->getHeadings();
+        $this->response->data = $csv->getRows();
+        $this->response->setDownloadHeaders('subscribers-' . date('Y-m-d') . '.csv');
+
+        return $this->response;
     }
 
     /** @throws NotFoundHttpException */

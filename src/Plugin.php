@@ -11,6 +11,7 @@ use local\newsletterplugin\services\Features;
 use local\newsletterplugin\services\Lists;
 use local\newsletterplugin\services\Payments;
 use local\newsletterplugin\services\PayPal;
+use local\newsletterplugin\services\SubscriberCsv;
 use local\newsletterplugin\services\Subscribers;
 use yii\base\Event;
 
@@ -24,6 +25,7 @@ use yii\base\Event;
  * @property-read Lists $lists
  * @property-read Payments $payments
  * @property-read PayPal $payPal
+ * @property-read SubscriberCsv $subscriberCsv
  * @property-read Subscribers $subscribers
  */
 class Plugin extends BasePlugin
@@ -63,6 +65,7 @@ class Plugin extends BasePlugin
                 'lists' => Lists::class,
                 'payments' => Payments::class,
                 'payPal' => PayPal::class,
+                'subscriberCsv' => SubscriberCsv::class,
                 'subscribers' => Subscribers::class,
             ],
         ];
@@ -93,6 +96,11 @@ class Plugin extends BasePlugin
     public function getPayPal(): PayPal
     {
         return $this->get('payPal');
+    }
+
+    public function getSubscriberCsv(): SubscriberCsv
+    {
+        return $this->get('subscriberCsv');
     }
 
     public function getSubscribers(): Subscribers
@@ -139,6 +147,7 @@ class Plugin extends BasePlugin
                 $event->rules['newsletter-plugin/payments/cancel'] = 'newsletter-plugin/payments/cancel';
                 $event->rules['newsletter-plugin/subscribers'] = 'newsletter-plugin/subscribers/index';
                 $event->rules['newsletter-plugin/subscribers/new'] = 'newsletter-plugin/subscribers/edit';
+                $event->rules['newsletter-plugin/subscribers/export'] = 'newsletter-plugin/subscribers/export';
                 $event->rules['newsletter-plugin/subscribers/<subscriberId:\d+>'] = 'newsletter-plugin/subscribers/edit';
                 $event->rules['newsletter-plugin/lists'] = 'newsletter-plugin/lists/index';
                 $event->rules['newsletter-plugin/lists/new'] = 'newsletter-plugin/lists/edit';

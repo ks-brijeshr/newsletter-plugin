@@ -2,10 +2,12 @@
 
 namespace local\newsletterplugin\services;
 
+use Craft;
 use craft\db\Query;
 use craft\helpers\Db;
 use local\newsletterplugin\db\Table;
 use local\newsletterplugin\models\Subscriber;
+use local\newsletterplugin\Plugin;
 use local\newsletterplugin\records\SubscriberRecord;
 use yii\base\Component;
 use yii\base\InvalidArgumentException;
@@ -17,7 +19,7 @@ use yii\base\InvalidArgumentException;
 class Subscribers extends Component
 {
     /**
-     * One page of subscribers, newest first.
+     * One page of subscribers, newest first. Their lists are not loaded.
      *
      * @return Subscriber[]
      */
@@ -38,15 +40,23 @@ class Subscribers extends Component
         return (int)$this->createQuery()->count();
     }
 
+    /** One subscriber, together with the lists they are on. */
     public function getSubscriberById(int $id): ?Subscriber
     {
         $row = $this->createQuery()->where(['id' => $id])->one();
 
-        return $row ? new Subscriber($row) : null;
+        if (!$row) {
+            return null;
+        }
+
+        $subscriber = new Subscriber($row);
+        $subscriber->listIds = Plugin::getInstance()->getLists()->getListIdsBySubscriberId($id);
+
+        return $subscriber;
     }
 
     /**
-     * Saves a new or existing subscriber.
+     * Saves a new or existing subscriber, and their lists if $subscriber->listIds is set.
      *
      * @return bool false if the details aren't valid. The reasons are in $subscriber->getErrors().
      * @throws InvalidArgumentException if the subscriber was deleted in the meantime
@@ -68,7 +78,15 @@ class Subscribers extends Component
         $record->lastName = $subscriber->lastName;
         $record->phone = $subscriber->phone;
         $record->status = $subscriber->status;
-        $record->save(false);
+
+        // Both are saved or neither is.
+        Craft::$app->getDb()->transaction(function() use ($record, $subscriber) {
+            $record->save(false);
+
+            if ($subscriber->listIds !== null) {
+                Plugin::getInstance()->getLists()->saveSubscriberLists($record->id, $subscriber->listIds);
+            }
+        });
 
         $subscriber->id = $record->id;
 

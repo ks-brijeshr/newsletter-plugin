@@ -1,0 +1,27 @@
+{# Add or edit one list. The form posts to ListsController::actionSave(). #}
+{% extends 'newsletter-plugin/_layout' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = (list.id ? 'Edit list' : 'New list')|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'lists' %}
+{% set fullPageForm = true %}
+{% set crumbs = [
+    { label: 'Lists'|t('newsletter-plugin'), url: cpUrl('newsletter-plugin/lists') },
+] %}
+
+{% block content %}
+    {{ actionInput('newsletter-plugin/lists/save') }}
+    {{ redirectInput('newsletter-plugin/lists') }}
+    {% if list.id %}{{ hiddenInput('listId', list.id) }}{% endif %}
+
+    {{ forms.textField({
+        label: 'Name'|t('newsletter-plugin'),
+        instructions: 'Choose who is on this list on each subscriber’s page.'|t('newsletter-plugin'),
+        name: 'name',
+        id: 'name',
+        value: list.name,
+        errors: list.getErrors('name'),
+        required: true,
+        autofocus: true,
+    }) }}
+{% endblock %}

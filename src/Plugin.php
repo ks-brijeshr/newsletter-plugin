@@ -8,6 +8,7 @@ use craft\events\RegisterUrlRulesEvent;
 use craft\web\UrlManager;
 use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\services\Features;
+use local\newsletterplugin\services\Lists;
 use local\newsletterplugin\services\Payments;
 use local\newsletterplugin\services\PayPal;
 use local\newsletterplugin\services\Subscribers;
@@ -20,6 +21,7 @@ use yii\base\Event;
  * This class only connects the parts together; the real work is in the services.
  *
  * @property-read Features $features
+ * @property-read Lists $lists
  * @property-read Payments $payments
  * @property-read PayPal $payPal
  * @property-read Subscribers $subscribers
@@ -30,7 +32,7 @@ class Plugin extends BasePlugin
     public const EDITION_PRO = 'pro';
 
     /** Version of the plugin's database tables. Raise it with every new migration. */
-    public string $schemaVersion = '1.2.0';
+    public string $schemaVersion = '1.3.0';
 
     /** Adds the plugin to the control panel's main menu. */
     public bool $hasCpSection = true;
@@ -58,6 +60,7 @@ class Plugin extends BasePlugin
         return [
             'components' => [
                 'features' => Features::class,
+                'lists' => Lists::class,
                 'payments' => Payments::class,
                 'payPal' => PayPal::class,
                 'subscribers' => Subscribers::class,
@@ -75,6 +78,11 @@ class Plugin extends BasePlugin
     public function getFeatures(): Features
     {
         return $this->get('features');
+    }
+
+    public function getLists(): Lists
+    {
+        return $this->get('lists');
     }
 
     public function getPayments(): Payments
@@ -108,6 +116,13 @@ class Plugin extends BasePlugin
             ];
         }
 
+        if ($this->getFeatures()->isEnabled(Feature::LISTS)) {
+            $item['subnav']['lists'] = [
+                'label' => Craft::t('newsletter-plugin', 'Lists'),
+                'url' => 'newsletter-plugin/lists',
+            ];
+        }
+
         return $item;
     }
 
@@ -125,6 +140,9 @@ class Plugin extends BasePlugin
                 $event->rules['newsletter-plugin/subscribers'] = 'newsletter-plugin/subscribers/index';
                 $event->rules['newsletter-plugin/subscribers/new'] = 'newsletter-plugin/subscribers/edit';
                 $event->rules['newsletter-plugin/subscribers/<subscriberId:\d+>'] = 'newsletter-plugin/subscribers/edit';
+                $event->rules['newsletter-plugin/lists'] = 'newsletter-plugin/lists/index';
+                $event->rules['newsletter-plugin/lists/new'] = 'newsletter-plugin/lists/edit';
+                $event->rules['newsletter-plugin/lists/<listId:\d+>'] = 'newsletter-plugin/lists/edit';
             }
         );
     }

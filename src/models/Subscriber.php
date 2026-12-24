@@ -6,7 +6,9 @@ use Craft;
 use craft\base\Model;
 use craft\validators\UniqueValidator;
 use DateTime;
+use local\newsletterplugin\records\SubscriberListRecord;
 use local\newsletterplugin\records\SubscriberRecord;
+use yii\validators\ExistValidator;
 
 /**
  * A person on the mailing list, with the rules their details must follow.
@@ -41,6 +43,14 @@ class Subscriber extends Model
     public string $status = self::STATUS_SUBSCRIBED;
     public ?DateTime $dateCreated = null;
 
+    /**
+     * IDs of the lists this person is on. null means they weren't loaded or set,
+     * so saving leaves the person's lists as they are.
+     *
+     * @var int[]|null
+     */
+    public ?array $listIds = null;
+
     public function attributeLabels(): array
     {
         return [
@@ -49,6 +59,7 @@ class Subscriber extends Model
             'lastName' => Craft::t('newsletter-plugin', 'Last name'),
             'phone' => Craft::t('newsletter-plugin', 'Phone'),
             'status' => Craft::t('newsletter-plugin', 'Status'),
+            'listIds' => Craft::t('newsletter-plugin', 'Lists'),
         ];
     }
 
@@ -70,6 +81,15 @@ class Subscriber extends Model
                 UniqueValidator::class,
                 'targetClass' => SubscriberRecord::class,
                 'message' => Craft::t('newsletter-plugin', 'This email is already a subscriber.'),
+            ],
+            // A list can be deleted while someone has this form open.
+            [
+                ['listIds'],
+                ExistValidator::class,
+                'targetClass' => SubscriberListRecord::class,
+                'targetAttribute' => 'id',
+                'allowArray' => true,
+                'message' => Craft::t('newsletter-plugin', 'One of the lists was deleted in the meantime. Check the lists and save again.'),
             ],
         ];
     }

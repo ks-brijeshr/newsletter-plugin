@@ -9,6 +9,11 @@ namespace local\newsletterplugin\db;
  */
 final class Table
 {
+    public const LISTS = '{{%newsletterplugin_lists}}';
+
+    /** Which subscriber is on which list. */
+    public const LISTS_SUBSCRIBERS = '{{%newsletterplugin_lists_subscribers}}';
+
     public const PAYMENTS = '{{%newsletterplugin_payments}}';
     public const SUBSCRIBERS = '{{%newsletterplugin_subscribers}}';
 }

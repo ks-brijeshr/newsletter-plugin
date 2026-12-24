@@ -64,4 +64,15 @@
         options: statusOptions,
         errors: subscriber.getErrors('status'),
     }) }}
+
+    {% if lists %}
+        {{ forms.checkboxSelectField({
+            label: 'Lists'|t('newsletter-plugin'),
+            name: 'listIds',
+            id: 'listIds',
+            values: subscriber.listIds ?? [],
+            options: lists|map(list => { label: list.name, value: list.id }),
+            errors: subscriber.getErrors('listIds'),
+        }) }}
+    {% endif %}
 {% endblock %}

@@ -31,6 +31,30 @@ class Install extends Migration
         // requests that arrive at the same moment.
         $this->createIndex(null, Table::SUBSCRIBERS, ['email'], true);
 
+        $this->createTable(Table::LISTS, [
+            'id' => $this->primaryKey(),
+            'name' => $this->string()->notNull(),
+            'dateCreated' => $this->dateTime()->notNull(),
+            'dateUpdated' => $this->dateTime()->notNull(),
+            'uid' => $this->uid(),
+        ]);
+
+        $this->createIndex(null, Table::LISTS, ['name'], true);
+
+        // One row for each subscriber on each list. The primary key stops
+        // the same person from being on a list twice.
+        $this->createTable(Table::LISTS_SUBSCRIBERS, [
+            'listId' => $this->integer()->notNull(),
+            'subscriberId' => $this->integer()->notNull(),
+            'PRIMARY KEY([[listId]], [[subscriberId]])',
+        ]);
+
+        $this->createIndex(null, Table::LISTS_SUBSCRIBERS, ['subscriberId']);
+
+        // CASCADE: deleting a list or a subscriber also deletes these rows.
+        $this->addForeignKey(null, Table::LISTS_SUBSCRIBERS, ['listId'], Table::LISTS, ['id'], 'CASCADE');
+        $this->addForeignKey(null, Table::LISTS_SUBSCRIBERS, ['subscriberId'], Table::SUBSCRIBERS, ['id'], 'CASCADE');
+
         $this->createTable(Table::PAYMENTS, [
             'id' => $this->primaryKey(),
             'orderId' => $this->string(36)->notNull(),
@@ -52,6 +76,9 @@ class Install extends Migration
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::PAYMENTS);
+        // Before lists and subscribers, because it points to both.
+        $this->dropTableIfExists(Table::LISTS_SUBSCRIBERS);
+        $this->dropTableIfExists(Table::LISTS);
         $this->dropTableIfExists(Table::SUBSCRIBERS);
 
         return true;

@@ -3,7 +3,6 @@
 namespace local\newsletterplugin\controllers;
 
 use Craft;
-use craft\helpers\AdminTable;
 use craft\helpers\Html;
 use craft\helpers\UrlHelper;
 use craft\i18n\Locale;
@@ -46,19 +45,12 @@ class SubscribersController extends BaseCpController
     /** Sends one page of rows to the table on the list page. */
     public function actionTableData(): Response
     {
-        $this->requireAcceptsJson();
-
-        $page = max(1, (int)$this->request->getParam('page', 1));
-        // Cap the page size, so nobody can load the whole table in one request.
-        $perPage = min(100, max(1, (int)$this->request->getParam('per_page', 50)));
-
         $service = Plugin::getInstance()->getSubscribers();
-        $subscribers = $service->getSubscribers(($page - 1) * $perPage, $perPage);
 
-        return $this->asJson([
-            'pagination' => AdminTable::paginationLinks($page, $service->getTotalSubscribers(), $perPage),
-            'data' => array_map(fn(Subscriber $subscriber) => $this->createTableRow($subscriber), $subscribers),
-        ]);
+        return $this->asTableData($service->getTotalSubscribers(), fn(int $offset, int $limit) => array_map(
+            fn(Subscriber $subscriber) => $this->createTableRow($subscriber),
+            $service->getSubscribers($offset, $limit),
+        ));
     }
 
     /**
@@ -71,9 +63,12 @@ class SubscribersController extends BaseCpController
     public function actionEdit(?int $subscriberId = null, ?Subscriber $subscriber = null): Response
     {
         $subscriber ??= $subscriberId ? $this->findSubscriber($subscriberId) : new Subscriber();
+        $plugin = Plugin::getInstance();
 
         return $this->renderTemplate('newsletter-plugin/subscribers/_edit', [
             'subscriber' => $subscriber,
+            // Empty hides the field, for an edition without lists and for a site that has none yet.
+            'lists' => $plugin->getFeatures()->isEnabled(Feature::LISTS) ? $plugin->getLists()->getLists() : [],
         ]);
     }
 
@@ -90,7 +85,16 @@ class SubscribersController extends BaseCpController
         $subscriber->phone = $this->request->getBodyParam('phone');
         $subscriber->status = $this->request->getBodyParam('status', $subscriber->status);
 
-        if (!Plugin::getInstance()->getSubscribers()->saveSubscriber($subscriber)) {
+        $plugin = Plugin::getInstance();
+        $listIds = $this->request->getBodyParam('listIds');
+
+        // Not sent when the form had no lists field. Then the subscriber keeps their lists.
+        if ($listIds !== null && $plugin->getFeatures()->isEnabled(Feature::LISTS)) {
+            // An empty string means that every box was unticked.
+            $subscriber->listIds = array_map('intval', (array)($listIds ?: []));
+        }
+
+        if (!$plugin->getSubscribers()->saveSubscriber($subscriber)) {
             return $this->asModelFailure(
                 $subscriber,
                 Craft::t('newsletter-plugin', 'Couldn’t save subscriber.'),

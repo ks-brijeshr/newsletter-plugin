@@ -13,6 +13,11 @@ final class Limit
     /** How many subscriber lists a site can have. */
     public const LISTS = 'lists';
 
+    /** Shown when the limit is reached. */
+    public const REACHED_MESSAGES = [
+        self::LISTS => 'The {edition} edition allows up to {max} lists.',
+    ];
+
     /** Shown in the upgrade popup when Pro removes the limit. */
     public const UNLIMITED_LABELS = [
         self::LISTS => 'Unlimited lists',

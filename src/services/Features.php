@@ -136,6 +136,29 @@ class Features extends Component
     }
 
     /**
+     * Stops the request with a 403 error if the edition doesn't allow one more item.
+     *
+     * Like requireEnabled(), this protects the URL. Changing the button is not enough.
+     *
+     * @throws ForbiddenHttpException
+     */
+    public function requireCanAddMore(string $limit, int $currentCount): void
+    {
+        if (!$this->canAddMore($limit, $currentCount)) {
+            throw new ForbiddenHttpException($this->getLimitMessage($limit));
+        }
+    }
+
+    /** Explains a reached limit, for example: "The Lite edition allows up to 3 lists." */
+    public function getLimitMessage(string $limit): string
+    {
+        return Craft::t('newsletter-plugin', Limit::REACHED_MESSAGES[$limit], [
+            'edition' => ucfirst($this->getEdition()),
+            'max' => $this->getLimit($limit),
+        ]);
+    }
+
+    /**
      * @throws InvalidArgumentException if the limit isn't in EditionMap
      */
     private function getLimitForEdition(string $limit, string $edition): ?int

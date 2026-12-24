@@ -1,0 +1,58 @@
+{# All lists. Craft's own table loads the rows from ListsController::actionTableData(). #}
+{% extends 'newsletter-plugin/_layout' %}
+
+{% set title = 'Lists'|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'lists' %}
+
+{% do view.registerAssetBundle('craft\\web\\assets\\admintable\\AdminTableAsset') %}
+{% do view.registerTranslations('newsletter-plugin', [
+    'Added',
+    'Delete “{name}”? Its subscribers are kept.',
+    'list',
+    'lists',
+    'Name',
+    'No lists yet.',
+    'Subscribers',
+]) %}
+
+{% block actionButton %}
+    {{ parent() }}
+    {% if limitMessage %}
+        {# The limit is reached, so the button opens the upgrade popup instead of the form. #}
+        <button type="button" class="btn submit add icon" data-upgrade="{{ limitMessage }}">
+            {{ 'New list'|t('newsletter-plugin') }}
+        </button>
+    {% else %}
+        <a class="btn submit add icon" href="{{ cpUrl('newsletter-plugin/lists/new') }}">
+            {{ 'New list'|t('newsletter-plugin') }}
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div id="newsletter-lists"></div>
+{% endblock %}
+
+{% js %}
+    new Craft.VueAdminTable({
+        container: '#newsletter-lists',
+        columns: [
+            { name: '__slot:title', title: Craft.t('newsletter-plugin', 'Name') },
+            { name: 'subscriberCount', title: Craft.t('newsletter-plugin', 'Subscribers') },
+            { name: 'dateAdded', title: Craft.t('newsletter-plugin', 'Added') },
+        ],
+        tableDataEndpoint: 'newsletter-plugin/lists/table-data',
+        deleteAction: 'newsletter-plugin/lists/delete',
+        deleteConfirmationMessage: Craft.t('newsletter-plugin', 'Delete “{name}”? Its subscribers are kept.'),
+        {% if limitMessage %}
+            // Deleting a list can make room for a new one, so load the right "New list" button.
+            deleteCallback: () => window.location.reload(),
+        {% endif %}
+        itemLabels: {
+            singular: Craft.t('newsletter-plugin', 'list'),
+            plural: Craft.t('newsletter-plugin', 'lists'),
+        },
+        emptyMessage: Craft.t('newsletter-plugin', 'No lists yet.'),
+        perPage: 50,
+    });
+{% endjs %}

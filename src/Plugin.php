@@ -147,6 +147,7 @@ class Plugin extends BasePlugin
                 $event->rules['newsletter-plugin/payments/cancel'] = 'newsletter-plugin/payments/cancel';
                 $event->rules['newsletter-plugin/subscribers'] = 'newsletter-plugin/subscribers/index';
                 $event->rules['newsletter-plugin/subscribers/new'] = 'newsletter-plugin/subscribers/edit';
+                $event->rules['newsletter-plugin/subscribers/import'] = 'newsletter-plugin/subscribers/import';
                 $event->rules['newsletter-plugin/subscribers/export'] = 'newsletter-plugin/subscribers/export';
                 $event->rules['newsletter-plugin/subscribers/<subscriberId:\d+>'] = 'newsletter-plugin/subscribers/edit';
                 $event->rules['newsletter-plugin/lists'] = 'newsletter-plugin/lists/index';

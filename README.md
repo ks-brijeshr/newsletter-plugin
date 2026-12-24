@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers, lists, CSV export and the PayPal payment work now, and CSV import comes next.
+> **In progress:** features are being added one at a time. Subscribers, lists, CSV import and export, and the PayPal payment work now. The subscribe form comes next.
 
 ## Lite and Pro
 
@@ -52,6 +52,21 @@ Payments go through PayPal's sandbox, so no real money is used. Set it up once:
    ```
 
 Then open the plugin as an admin, click **Upgrade to Pro** and pay with the Personal account. Pro features unlock right after the payment.
+
+## Import subscribers from a CSV file
+
+With Pro, go to **Subscribers → Import CSV**. The first row of the file must have the column names:
+
+| Column | Needed | Notes |
+| --- | --- | --- |
+| Email | Yes | |
+| First name, Last name, Phone | No | |
+| Status | No | `subscribed`, `unsubscribed`, `bounced` or `suppressed`. Empty means subscribed |
+
+- The order of the columns doesn't matter, and other columns are ignored. A file from **Export CSV** works too, but choose the lists on the import page: its Lists column isn't read.
+- People who are already subscribers are skipped, unless you turn on **Update existing subscribers**. Even then, someone who unsubscribed is never subscribed again.
+- A row with a problem is shown with its row number, and the other rows are still imported.
+- A file can have up to 2,000 rows and must be saved as UTF-8. In Excel, choose **CSV UTF-8**.
 
 ## Add subscribers from your own code
 

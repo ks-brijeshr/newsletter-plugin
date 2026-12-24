@@ -3,19 +3,24 @@
 namespace local\newsletterplugin\controllers;
 
 use Craft;
+use craft\helpers\App;
 use craft\helpers\Html;
 use craft\helpers\UrlHelper;
 use craft\i18n\Locale;
 use craft\web\Response as CraftResponse;
+use craft\web\UploadedFile;
 use local\newsletterplugin\editions\Feature;
+use local\newsletterplugin\errors\ImportException;
+use local\newsletterplugin\models\ImportResult;
 use local\newsletterplugin\models\Subscriber;
+use local\newsletterplugin\models\SubscriberList;
 use local\newsletterplugin\Plugin;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Control panel pages for subscribers: list, add, edit, delete and export.
+ * Control panel pages for subscribers: list, add, edit, delete, import and export.
  */
 class SubscribersController extends BaseCpController
 {
@@ -41,8 +46,11 @@ class SubscribersController extends BaseCpController
 
     public function actionIndex(): Response
     {
+        $features = Plugin::getInstance()->getFeatures();
+
         return $this->renderTemplate('newsletter-plugin/subscribers/_index', [
-            'canExport' => Plugin::getInstance()->getFeatures()->isEnabled(Feature::CSV_EXPORT),
+            'canImport' => $features->isEnabled(Feature::CSV_IMPORT),
+            'canExport' => $features->isEnabled(Feature::CSV_EXPORT),
         ]);
     }
 
@@ -67,12 +75,10 @@ class SubscribersController extends BaseCpController
     public function actionEdit(?int $subscriberId = null, ?Subscriber $subscriber = null): Response
     {
         $subscriber ??= $subscriberId ? $this->findSubscriber($subscriberId) : new Subscriber();
-        $plugin = Plugin::getInstance();
 
         return $this->renderTemplate('newsletter-plugin/subscribers/_edit', [
             'subscriber' => $subscriber,
-            // Empty hides the field, for an edition without lists and for a site that has none yet.
-            'lists' => $plugin->getFeatures()->isEnabled(Feature::LISTS) ? $plugin->getLists()->getLists() : [],
+            'lists' => $this->getListsForField(),
         ]);
     }
 
@@ -89,16 +95,10 @@ class SubscribersController extends BaseCpController
         $subscriber->phone = $this->request->getBodyParam('phone');
         $subscriber->status = $this->request->getBodyParam('status', $subscriber->status);
 
-        $plugin = Plugin::getInstance();
-        $listIds = $this->request->getBodyParam('listIds');
+        // Without a lists field in the form, the subscriber keeps their lists.
+        $subscriber->listIds = $this->getPostedListIds() ?? $subscriber->listIds;
 
-        // Not sent when the form had no lists field. Then the subscriber keeps their lists.
-        if ($listIds !== null && $plugin->getFeatures()->isEnabled(Feature::LISTS)) {
-            // An empty string means that every box was unticked.
-            $subscriber->listIds = array_map('intval', (array)($listIds ?: []));
-        }
-
-        if (!$plugin->getSubscribers()->saveSubscriber($subscriber)) {
+        if (!Plugin::getInstance()->getSubscribers()->saveSubscriber($subscriber)) {
             return $this->asModelFailure(
                 $subscriber,
                 Craft::t('newsletter-plugin', 'Couldn’t save subscriber.'),
@@ -148,6 +148,106 @@ class SubscribersController extends BaseCpController
         $this->response->setDownloadHeaders('subscribers-' . date('Y-m-d') . '.csv');
 
         return $this->response;
+    }
+
+    /**
+     * The page to upload a CSV file.
+     *
+     * @throws ForbiddenHttpException if the edition doesn't include CSV import
+     */
+    public function actionImport(): Response
+    {
+        Plugin::getInstance()->getFeatures()->requireEnabled(Feature::CSV_IMPORT);
+
+        return $this->renderImportPage();
+    }
+
+    /**
+     * Imports the uploaded file and shows the page again with the result.
+     *
+     * @throws ForbiddenHttpException if the edition doesn't include CSV import
+     */
+    public function actionRunImport(): Response
+    {
+        $this->requirePostRequest();
+
+        $plugin = Plugin::getInstance();
+        $plugin->getFeatures()->requireEnabled(Feature::CSV_IMPORT);
+
+        // A big file needs more time and memory than a normal page.
+        App::maxPowerCaptain();
+
+        try {
+            $result = $plugin->getSubscriberCsv()->import(
+                $this->getUploadedCsvPath(),
+                $this->getPostedListIds() ?? [],
+                (bool)$this->request->getBodyParam('updateExisting'),
+            );
+        } catch (ImportException $e) {
+            $this->setFailFlash(Craft::t('newsletter-plugin', 'Couldn’t import the file.'));
+            return $this->renderImportPage(fileError: $e->getMessage());
+        }
+
+        $this->setSuccessFlash(Craft::t('newsletter-plugin', 'Import finished.'));
+        return $this->renderImportPage($result);
+    }
+
+    private function renderImportPage(?ImportResult $result = null, ?string $fileError = null): Response
+    {
+        return $this->renderTemplate('newsletter-plugin/subscribers/_import', [
+            'result' => $result,
+            'fileError' => $fileError,
+            'lists' => $this->getListsForField(),
+            // After an import, the form keeps what was chosen.
+            'listIds' => $this->getPostedListIds() ?? [],
+            'updateExisting' => (bool)$this->request->getBodyParam('updateExisting'),
+        ]);
+    }
+
+    /** @throws ImportException if no CSV file was uploaded */
+    private function getUploadedCsvPath(): string
+    {
+        $file = UploadedFile::getInstanceByName('file');
+
+        if ($file === null || strtolower($file->getExtension()) !== 'csv') {
+            throw new ImportException(Craft::t('newsletter-plugin', 'Choose a CSV file.'));
+        }
+
+        if ($file->getHasError()) {
+            throw new ImportException(Craft::t('newsletter-plugin', 'The file couldn’t be uploaded. It may be too big for this server.'));
+        }
+
+        return $file->tempName;
+    }
+
+    /**
+     * The lists to choose from in a form. Empty hides the field, for an edition
+     * without lists and for a site that has none yet.
+     *
+     * @return SubscriberList[]
+     */
+    private function getListsForField(): array
+    {
+        $plugin = Plugin::getInstance();
+
+        return $plugin->getFeatures()->isEnabled(Feature::LISTS) ? $plugin->getLists()->getLists() : [];
+    }
+
+    /**
+     * The lists that were ticked in a form.
+     *
+     * @return int[]|null null if the form had no lists field, or the edition has no lists
+     */
+    private function getPostedListIds(): ?array
+    {
+        $listIds = $this->request->getBodyParam('listIds');
+
+        if ($listIds === null || !Plugin::getInstance()->getFeatures()->isEnabled(Feature::LISTS)) {
+            return null;
+        }
+
+        // An empty string means that every box was unticked.
+        return array_map('intval', (array)($listIds ?: []));
     }
 
     /** @throws NotFoundHttpException */

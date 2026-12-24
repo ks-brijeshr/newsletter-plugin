@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers and the upgrade popup work now,, and the PayPal payment comes next.
+> **In progress:** features are being added one at a time. Subscribers and the PayPal payment work now, and lists come next.
 
 ## Lite and Pro
 
@@ -40,11 +40,22 @@ Pro includes everything in Lite. Upgrading keeps all your data.
 
 ## Upgrade to Pro
 
-Open the plugin, click **Upgrade to Pro** and pay with PayPal. Pro features unlock right after the payment.
+Payments go through PayPal's sandbox, so no real money is used. Set it up once:
+
+1. In the [PayPal developer dashboard](https://developer.paypal.com/dashboard/), create two sandbox accounts with the country **United States**: a **Business** account that receives the money and a **Personal** account that pays.
+2. Go to **Apps & Credentials**, choose **Sandbox**, and create an app linked to the Business account.
+3. Add the app's keys to your Craft project's `.env` file:
+
+   ```
+   NEWSLETTER_PAYPAL_CLIENT_ID="your client ID"
+   NEWSLETTER_PAYPAL_SECRET="your secret"
+   ```
+
+Then open the plugin as an admin, click **Upgrade to Pro** and pay with the Personal account. Pro features unlock right after the payment.
 
 ## Uninstall
 
-This also deletes the plugin's data.
+This also deletes the plugin's data, including the saved payment. If you install the plugin again, it starts on Lite.
 
 ```bash
 php craft plugin/uninstall newsletter-plugin

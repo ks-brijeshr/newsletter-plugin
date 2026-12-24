@@ -1,6 +1,8 @@
 {# "Upgrade to Pro" popup. upgrade.js opens it. Included by _layout.twig on every plugin page. #}
 {% set price = constant('local\\newsletterplugin\\editions\\ProPlan::PRICE') %}
 {% set currency = constant('local\\newsletterplugin\\editions\\ProPlan::CURRENCY') %}
+{# Same rule as PaymentsController::beforeAction(). #}
+{% set canPay = currentUser.admin and craft.app.config.general.allowAdminChanges %}
 
 <div id="newsletter-upgrade-modal" class="modal fitted" role="dialog" aria-modal="true" aria-labelledby="newsletter-upgrade-title">
     <div class="body">
@@ -21,10 +23,18 @@
     </div>
 
     <div class="footer">
-        <div class="buttons right">
-            <button type="button" class="btn" data-upgrade-close>{{ 'Cancel'|t('app') }}</button>
-            {# Step 2 (PayPal sandbox) turns this into a form that starts the payment. #}
-            <button type="button" class="btn submit disabled" disabled>{{ 'Pay with PayPal'|t('newsletter-plugin') }}</button>
-        </div>
+        {% if canPay %}
+            <form class="buttons right" method="post" accept-charset="UTF-8">
+                {{ csrfInput() }}
+                {{ actionInput('newsletter-plugin/payments/start') }}
+                <button type="button" class="btn" data-upgrade-close>{{ 'Cancel'|t('app') }}</button>
+                <button type="submit" class="btn submit">{{ 'Pay with PayPal'|t('newsletter-plugin') }}</button>
+            </form>
+        {% else %}
+            <p>{{ 'Only an admin can upgrade, on a site that allows admin changes.'|t('newsletter-plugin') }}</p>
+            <div class="buttons right">
+                <button type="button" class="btn" data-upgrade-close>{{ 'Close'|t('app') }}</button>
+            </div>
+        {% endif %}
     </div>
 </div>

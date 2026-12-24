@@ -16,7 +16,7 @@ use yii\web\ForbiddenHttpException;
  *
  * Controllers, services, queue jobs and templates all ask this service.
  * It reads the rules from EditionMap and compares them with the edition
- * the site is running.
+ * the site can use.
  *
  * PHP:  Plugin::getInstance()->getFeatures()->isEnabled(Feature::CSV_EXPORT)
  * Twig: plugin('newsletter-plugin').features.isEnabled('csvExport')
@@ -24,12 +24,30 @@ use yii\web\ForbiddenHttpException;
 class Features extends Component
 {
     /**
+     * The edition this site can really use.
+     *
+     * The edition saved in Craft is only a setting: a terminal command or an edited
+     * config file can change it to Pro. So Pro also needs a completed payment.
+     *
+     * A plugin sold in Craft's Plugin Store doesn't need this check. Craft
+     * itself compares the edition with the license that was bought.
+     */
+    public function getEdition(): string
+    {
+        $plugin = Plugin::getInstance();
+        $isPro = $plugin->edition === Plugin::EDITION_PRO && $plugin->getPayments()->hasCompletedPayment();
+
+        return $isPro ? Plugin::EDITION_PRO : Plugin::EDITION_LITE;
+    }
+
+    /**
      * Whether the current edition includes a feature.
      * Use it to show or hide something, such as a button.
      */
     public function isEnabled(string $feature): bool
     {
-        return Plugin::getInstance()->is($this->getMinimumEdition($feature), '>=');
+        return $this->getMinimumEdition($feature) === Plugin::EDITION_LITE
+            || $this->getEdition() === Plugin::EDITION_PRO;
     }
 
     /**
@@ -67,7 +85,7 @@ class Features extends Component
     /** Whether the site can still upgrade, so pages know when to offer Pro. */
     public function canUpgrade(): bool
     {
-        return Plugin::getInstance()->is(Plugin::EDITION_PRO, '<');
+        return $this->getEdition() !== Plugin::EDITION_PRO;
     }
 
     /**
@@ -101,7 +119,7 @@ class Features extends Component
     /** The highest number the current edition allows, or null for unlimited. */
     public function getLimit(string $limit): ?int
     {
-        return $this->getLimitForEdition($limit, Plugin::getInstance()->edition);
+        return $this->getLimitForEdition($limit, $this->getEdition());
     }
 
     /**

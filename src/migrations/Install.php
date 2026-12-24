@@ -31,11 +31,27 @@ class Install extends Migration
         // requests that arrive at the same moment.
         $this->createIndex(null, Table::SUBSCRIBERS, ['email'], true);
 
+        $this->createTable(Table::PAYMENTS, [
+            'id' => $this->primaryKey(),
+            'orderId' => $this->string(36)->notNull(),
+            'captureId' => $this->string(36),
+            'status' => $this->string(20)->notNull(),
+            'amount' => $this->decimal(10, 2)->notNull(),
+            'currency' => $this->char(3)->notNull(),
+            'dateCreated' => $this->dateTime()->notNull(),
+            'dateUpdated' => $this->dateTime()->notNull(),
+            'uid' => $this->uid(),
+        ]);
+
+        // One PayPal order can be saved, and so counted, only once.
+        $this->createIndex(null, Table::PAYMENTS, ['orderId'], true);
+
         return true;
     }
 
     public function safeDown(): bool
     {
+        $this->dropTableIfExists(Table::PAYMENTS);
         $this->dropTableIfExists(Table::SUBSCRIBERS);
 
         return true;

@@ -27,7 +27,7 @@ class OverviewController extends BaseCpController
         }
 
         return $this->renderTemplate('newsletter-plugin/_overview', [
-            'edition' => $plugin->edition,
+            'edition' => $plugin->getFeatures()->getEdition(),
             'features' => $features,
             'listLimit' => $plugin->getFeatures()->getLimit(Limit::LISTS),
         ]);

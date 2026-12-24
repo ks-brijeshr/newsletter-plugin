@@ -9,5 +9,6 @@ namespace local\newsletterplugin\db;
  */
 final class Table
 {
+    public const PAYMENTS = '{{%newsletterplugin_payments}}';
     public const SUBSCRIBERS = '{{%newsletterplugin_subscribers}}';
 }

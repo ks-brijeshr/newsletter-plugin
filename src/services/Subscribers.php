@@ -62,7 +62,6 @@ class Subscribers extends Component
      *
      * @return bool false if the details aren't valid. The reasons are in $subscriber->getErrors().
      * @throws InvalidArgumentException if the subscriber was deleted in the meantime
-     * @throws IntegrityException if another request saved the same email at the same moment
      */
     public function saveSubscriber(Subscriber $subscriber): bool
     {
@@ -83,13 +82,25 @@ class Subscribers extends Component
         $record->status = $subscriber->status;
 
         // Both are saved or neither is.
-        Craft::$app->getDb()->transaction(function() use ($record, $subscriber) {
-            $record->save(false);
+        try {
+            Craft::$app->getDb()->transaction(function() use ($record, $subscriber) {
+                $record->save(false);
 
-            if ($subscriber->listIds !== null) {
-                Plugin::getInstance()->getLists()->saveSubscriberLists($record->id, $subscriber->listIds);
+                if ($subscriber->listIds !== null) {
+                    Plugin::getInstance()->getLists()->saveSubscriberLists($record->id, $subscriber->listIds);
+                }
+            });
+        } catch (IntegrityException $e) {
+            // After the check above, another request saved the same email or deleted a list.
+            // Checking again finds the reason, so the person sees it instead of an error page.
+            $subscriber->validate();
+
+            if ($subscriber->hasErrors()) {
+                return false;
             }
-        });
+
+            throw $e;
+        }
 
         $subscriber->id = $record->id;
 
@@ -142,12 +153,8 @@ class Subscribers extends Component
     {
         $subscriber = new Subscriber(['email' => $email]);
 
-        try {
-            if ($this->saveSubscriber($subscriber)) {
-                return $subscriber;
-            }
-        } catch (IntegrityException) {
-            // The table's unique index refused the email, so it exists by now.
+        if ($this->saveSubscriber($subscriber)) {
+            return $subscriber;
         }
 
         return $this->getSubscriberByEmail($email)

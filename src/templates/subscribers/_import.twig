@@ -1,0 +1,82 @@
+{# Upload a CSV file. The form posts to SubscribersController::actionRunImport(), and the result is shown on this page. #}
+{% extends 'newsletter-plugin/_layout' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'Import subscribers'|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'subscribers' %}
+{% set fullPageForm = true %}
+{% set mainFormAttributes = { enctype: 'multipart/form-data' } %}
+{% set submitButtonLabel = 'Import'|t('newsletter-plugin') %}
+{% set crumbs = [
+    { label: 'Subscribers'|t('newsletter-plugin'), url: cpUrl('newsletter-plugin/subscribers') },
+] %}
+
+{% block content %}
+    {{ actionInput('newsletter-plugin/subscribers/run-import') }}
+
+    {% if result %}
+        <h2>{{ 'Import finished'|t('newsletter-plugin') }}</h2>
+        <ul class="bullets">
+            <li>{{ '{count, plural, =1{# subscriber} other{# subscribers}} added'|t('newsletter-plugin', { count: result.added }) }}</li>
+            <li>{{ '{count, plural, =1{# subscriber} other{# subscribers}} updated'|t('newsletter-plugin', { count: result.updated }) }}</li>
+            <li>{{ '{count, plural, =1{# row} other{# rows}} skipped, because the person is already a subscriber'|t('newsletter-plugin', { count: result.skipped }) }}</li>
+            <li>{{ '{count, plural, =1{# row} other{# rows}} not imported, because of a problem'|t('newsletter-plugin', { count: result.problems|length }) }}</li>
+        </ul>
+
+        {% if result.problems %}
+            <table class="data fullwidth">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'Row'|t('newsletter-plugin') }}</th>
+                        <th scope="col">{{ 'Email'|t('newsletter-plugin') }}</th>
+                        <th scope="col">{{ 'Problem'|t('newsletter-plugin') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for problem in result.problems %}
+                        <tr>
+                            <td>{{ problem.row }}</td>
+                            <td>{{ problem.email }}</td>
+                            <td>{{ problem.message }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        <hr>
+    {% endif %}
+
+    {{ forms.fileField({
+        label: 'CSV file'|t('newsletter-plugin'),
+        instructions: 'The first row must have the column names. Email is required. First name, Last name, Phone and Status are optional, and other columns are ignored.'|t('newsletter-plugin'),
+        name: 'file',
+        id: 'file',
+        inputAttributes: { accept: '.csv' },
+        errors: fileError ? [fileError] : null,
+        required: true,
+    }) }}
+
+    {% if lists %}
+        {{ forms.checkboxSelectField({
+            label: 'Add everyone in the file to'|t('newsletter-plugin'),
+            name: 'listIds',
+            id: 'listIds',
+            values: listIds,
+            options: lists|map(list => { label: list.name, value: list.id }),
+        }) }}
+    {% endif %}
+
+    {{ forms.lightswitchField({
+        label: 'Update existing subscribers'|t('newsletter-plugin'),
+        instructions: 'If this is off, people who are already subscribers are skipped. If it is on, they get the details from the file and the lists above. An empty cell changes nothing, and someone who unsubscribed is never subscribed again.'|t('newsletter-plugin'),
+        name: 'updateExisting',
+        id: 'updateExisting',
+        on: updateExisting,
+    }) }}
+{% endblock %}
+
+{% js %}
+    // The error is about the last upload, so it is wrong as soon as another file is chosen.
+    $('#file').on('change', () => Craft.ui.clearErrorsFromField($('#file-field')));
+{% endjs %}

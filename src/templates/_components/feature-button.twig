@@ -1,0 +1,11 @@
+{#
+ # A button for a feature that not every edition has. If the edition doesn't
+ # include it, the button opens the upgrade popup instead of the page.
+ #
+ # Pass: label, icon, url, isEnabled, and lockedMessage for the popup.
+ #}
+{% if isEnabled %}
+    <a class="btn" data-icon="{{ icon }}" href="{{ url }}">{{ label }}</a>
+{% else %}
+    <button type="button" class="btn" data-icon="{{ icon }}" data-upgrade="{{ lockedMessage }}">{{ label }}</button>
+{% endif %}

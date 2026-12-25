@@ -13,7 +13,6 @@ use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\errors\ImportException;
 use local\newsletterplugin\models\ImportResult;
 use local\newsletterplugin\models\Subscriber;
-use local\newsletterplugin\models\SubscriberList;
 use local\newsletterplugin\Plugin;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -219,19 +218,6 @@ class SubscribersController extends BaseCpController
         }
 
         return $file->tempName;
-    }
-
-    /**
-     * The lists to choose from in a form. Empty hides the field, for an edition
-     * without lists and for a site that has none yet.
-     *
-     * @return SubscriberList[]
-     */
-    private function getListsForField(): array
-    {
-        $plugin = Plugin::getInstance();
-
-        return $plugin->getFeatures()->isEnabled(Feature::LISTS) ? $plugin->getLists()->getLists() : [];
     }
 
     /**

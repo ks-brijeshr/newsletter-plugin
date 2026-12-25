@@ -58,6 +58,22 @@ class Install extends Migration
         $this->addForeignKey(null, Table::LISTS_SUBSCRIBERS, ['listId'], Table::LISTS, ['id'], 'CASCADE');
         $this->addForeignKey(null, Table::LISTS_SUBSCRIBERS, ['subscriberId'], Table::SUBSCRIBERS, ['id'], 'CASCADE');
 
+        $this->createTable(Table::CAMPAIGNS, [
+            'id' => $this->primaryKey(),
+            'listId' => $this->integer(),
+            'name' => $this->string()->notNull(),
+            // Not string(), because an emoji is saved as a code with 9 characters.
+            'subject' => $this->text(),
+            'body' => $this->mediumText(),
+            'status' => $this->string(20)->notNull(),
+            'dateCreated' => $this->dateTime()->notNull(),
+            'dateUpdated' => $this->dateTime()->notNull(),
+            'uid' => $this->uid(),
+        ]);
+
+        // SET NULL: deleting a list keeps its campaigns.
+        $this->addForeignKey(null, Table::CAMPAIGNS, ['listId'], Table::LISTS, ['id'], 'SET NULL');
+
         $this->createTable(Table::PAYMENTS, [
             'id' => $this->primaryKey(),
             'orderId' => $this->string(36)->notNull(),
@@ -79,7 +95,8 @@ class Install extends Migration
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::PAYMENTS);
-        // Before lists and subscribers, because it points to both.
+        // These two come before lists and subscribers, because they point to them.
+        $this->dropTableIfExists(Table::CAMPAIGNS);
         $this->dropTableIfExists(Table::LISTS_SUBSCRIBERS);
         $this->dropTableIfExists(Table::LISTS);
         $this->dropTableIfExists(Table::SUBSCRIBERS);

@@ -1,0 +1,82 @@
+{# Write or edit one campaign. The form posts to CampaignsController::actionSave(). #}
+{% extends 'newsletter-plugin/_layout' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = (campaign.id ? 'Edit campaign' : 'New campaign')|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'campaigns' %}
+{% set fullPageForm = true %}
+{% set crumbs = [
+    { label: 'Campaigns'|t('newsletter-plugin'), url: cpUrl('newsletter-plugin/campaigns') },
+] %}
+{# Also Ctrl+S. Writing an email takes a while, so people save in between. #}
+{% set formActions = [
+    {
+        label: 'Save and continue editing'|t('app'),
+        redirect: 'newsletter-plugin/campaigns/{id}'|hash,
+        shortcut: true,
+        retainScroll: true,
+    },
+] %}
+
+{% set listOptions = [{ label: 'Choose a list'|t('newsletter-plugin'), value: '' }] %}
+{% for list in lists %}
+    {% set listOptions = listOptions|merge([{ label: list.name, value: list.id }]) %}
+{% endfor %}
+
+{% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\campaign\\CampaignAsset') %}
+{% html at endBody %}
+    {% include 'newsletter-plugin/_components/preview-modal' only %}
+{% endhtml %}
+
+{% block actionButton %}
+    <button type="button" id="newsletter-preview-button" class="btn" data-icon="view">
+        {{ 'Preview'|t('newsletter-plugin') }}
+    </button>
+    {{ parent() }}
+{% endblock %}
+
+{% block content %}
+    {{ actionInput('newsletter-plugin/campaigns/save') }}
+    {{ redirectInput('newsletter-plugin/campaigns') }}
+    {% if campaign.id %}{{ hiddenInput('campaignId', campaign.id) }}{% endif %}
+
+    {{ forms.textField({
+        label: 'Name'|t('newsletter-plugin'),
+        instructions: 'Only you see this name. Your subscribers see the subject.'|t('newsletter-plugin'),
+        name: 'name',
+        id: 'name',
+        value: campaign.name,
+        errors: campaign.getErrors('name'),
+        required: true,
+        autofocus: true,
+    }) }}
+
+    {{ forms.textField({
+        label: 'Subject'|t('newsletter-plugin'),
+        name: 'subject',
+        id: 'subject',
+        value: campaign.subject,
+        errors: campaign.getErrors('subject'),
+    }) }}
+
+    {{ forms.selectField({
+        label: 'List'|t('newsletter-plugin'),
+        instructions: 'Who gets this campaign. Only people with the status Subscribed get it.'|t('newsletter-plugin'),
+        name: 'listId',
+        id: 'listId',
+        value: campaign.listId,
+        options: listOptions,
+        errors: campaign.getErrors('listId'),
+    }) }}
+
+    {{ forms.textareaField({
+        label: 'HTML'|t('newsletter-plugin'),
+        instructions: 'The code of the email. Write it here, or paste it from an email template.'|t('newsletter-plugin'),
+        name: 'body',
+        id: 'body',
+        class: 'code',
+        rows: 20,
+        value: campaign.body,
+        errors: campaign.getErrors('body'),
+    }) }}
+{% endblock %}

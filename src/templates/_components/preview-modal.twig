@@ -1,0 +1,20 @@
+{#
+ # Popup with a preview of a campaign. campaign.js opens and fills it.
+ #
+ # "sandbox" stops scripts in the email from running, like mail programs do. Without it,
+ # they could use the control panel as the person who opens the preview.
+ #}
+<div id="newsletter-preview-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="newsletter-preview-title">
+    <div class="newsletter-preview">
+        <div class="header">
+            <h2 id="newsletter-preview-title">{{ 'Preview'|t('newsletter-plugin') }}</h2>
+            <p>{{ 'Subject'|t('newsletter-plugin') }}: <strong data-preview-subject></strong></p>
+        </div>
+        <iframe sandbox title="{{ 'Preview'|t('newsletter-plugin') }}"></iframe>
+        <div class="footer">
+            <div class="buttons right">
+                <button type="button" class="btn" data-preview-close>{{ 'Close'|t('app') }}</button>
+            </div>
+        </div>
+    </div>
+</div>

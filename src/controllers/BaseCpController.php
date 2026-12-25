@@ -4,6 +4,9 @@ namespace local\newsletterplugin\controllers;
 
 use craft\helpers\AdminTable;
 use craft\web\Controller;
+use local\newsletterplugin\editions\Feature;
+use local\newsletterplugin\models\SubscriberList;
+use local\newsletterplugin\Plugin;
 use yii\web\Response;
 
 /**
@@ -42,5 +45,18 @@ abstract class BaseCpController extends Controller
             'pagination' => AdminTable::paginationLinks($page, $total, $perPage),
             'data' => $getRows(($page - 1) * $perPage, $perPage),
         ]);
+    }
+
+    /**
+     * The lists to choose from in a form. Empty for an edition without lists,
+     * and for a site that has none yet.
+     *
+     * @return SubscriberList[]
+     */
+    protected function getListsForField(): array
+    {
+        $plugin = Plugin::getInstance();
+
+        return $plugin->getFeatures()->isEnabled(Feature::LISTS) ? $plugin->getLists()->getLists() : [];
     }
 }

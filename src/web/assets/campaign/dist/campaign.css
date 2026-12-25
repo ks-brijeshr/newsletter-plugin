@@ -1,0 +1,27 @@
+/* Hidden until Garnish.Modal opens it. */
+#newsletter-preview-modal {
+    display: none;
+}
+
+/* The email gets all the space that the header and footer leave. */
+.newsletter-preview {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.newsletter-preview .header p {
+    margin: 0;
+}
+
+.newsletter-preview iframe {
+    background: #fff;
+    border: 0;
+    flex: 1;
+    width: 100%;
+}
+
+/* Craft places a popup's footer itself. Here it is simply the last row. */
+.newsletter-preview .footer {
+    position: static;
+}

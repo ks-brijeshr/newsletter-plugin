@@ -36,7 +36,7 @@ class Plugin extends BasePlugin
     public const EDITION_PRO = 'pro';
 
     /** Version of the plugin's database tables. Raise it with every new migration. */
-    public string $schemaVersion = '1.3.0';
+    public string $schemaVersion = '1.4.0';
 
     /** Adds the plugin to the control panel's main menu. */
     public bool $hasCpSection = true;
@@ -168,6 +168,8 @@ class Plugin extends BasePlugin
             UrlManager::EVENT_REGISTER_SITE_URL_RULES,
             function(RegisterUrlRulesEvent $event) {
                 $event->rules['newsletter/subscribe/<listUid:{uid}>'] = ['template' => 'newsletter-plugin/_subscribe-page'];
+                // See Subscriber::getUnsubscribeUrl().
+                $event->rules['newsletter/unsubscribe/<subscriberUid:{uid}>'] = ['template' => 'newsletter-plugin/_unsubscribe-page'];
             }
         );
 

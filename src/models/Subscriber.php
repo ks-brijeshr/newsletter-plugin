@@ -4,6 +4,7 @@ namespace local\newsletterplugin\models;
 
 use Craft;
 use craft\base\Model;
+use craft\helpers\UrlHelper;
 use craft\validators\UniqueValidator;
 use DateTime;
 use local\newsletterplugin\records\SubscriberListRecord;
@@ -36,6 +37,10 @@ class Subscriber extends Model
     ];
 
     public ?int $id = null;
+
+    /** Random, so nobody can guess it. It is the secret part of the unsubscribe link. */
+    public ?string $uid = null;
+
     public ?string $email = null;
     public ?string $firstName = null;
     public ?string $lastName = null;
@@ -50,6 +55,22 @@ class Subscriber extends Model
      * @var int[]|null
      */
     public ?array $listIds = null;
+
+    /**
+     * This person's own link to stop getting campaigns. Only for a saved subscriber.
+     *
+     * Everyone who has the link can use it, so show it only to this person and to admins.
+     */
+    public function getUnsubscribeUrl(): string
+    {
+        return UrlHelper::siteUrl("newsletter/unsubscribe/$this->uid");
+    }
+
+    /** False if the person already unsubscribed or an admin blocked them. */
+    public function canUnsubscribe(): bool
+    {
+        return !in_array($this->status, [self::STATUS_UNSUBSCRIBED, self::STATUS_SUPPRESSED], true);
+    }
 
     public function attributeLabels(): array
     {

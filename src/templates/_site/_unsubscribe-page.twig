@@ -1,0 +1,30 @@
+{#
+ # The page behind the unsubscribe link of one person. "subscriberUid" comes from the URL.
+ #
+ # Opening the page changes nothing. Some mail programs open every link in an email to
+ # check it, and that must not unsubscribe anyone. Only the button does.
+ #}
+{% extends 'newsletter-plugin/_page' %}
+
+{% set subscriber = plugin('newsletter-plugin').subscribers.getSubscriberByUid(subscriberUid) %}
+
+{% if not subscriber %}
+    {% exit 404 %}
+{% endif %}
+
+{% set title = 'Unsubscribe'|t('newsletter-plugin') %}
+
+{% block content %}
+    {% if subscriber.canUnsubscribe() %}
+        <p>{{ 'Do you want to stop getting our newsletter at {email}?'|t('newsletter-plugin', { email: subscriber.email }) }}</p>
+
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('newsletter-plugin/unsubscribe') }}
+            {{ hiddenInput('subscriberUid', subscriberUid) }}
+            <button type="submit">{{ 'Unsubscribe'|t('newsletter-plugin') }}</button>
+        </form>
+    {% else %}
+        <p role="status">{{ 'You are unsubscribed. We don’t send our newsletter to {email} anymore.'|t('newsletter-plugin', { email: subscriber.email }) }}</p>
+    {% endif %}
+{% endblock %}

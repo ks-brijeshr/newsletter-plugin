@@ -30,6 +30,8 @@ class Install extends Migration
         // The form already rejects a duplicate email. This also stops two
         // requests that arrive at the same moment.
         $this->createIndex(null, Table::SUBSCRIBERS, ['email'], true);
+        // Right after a campaign, many people and mail programs open their unsubscribe link.
+        $this->createIndex(null, Table::SUBSCRIBERS, ['uid'], true);
 
         $this->createTable(Table::LISTS, [
             'id' => $this->primaryKey(),

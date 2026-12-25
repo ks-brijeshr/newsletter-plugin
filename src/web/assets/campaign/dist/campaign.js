@@ -1,6 +1,6 @@
 /**
- * The preview and the test email. Both use the campaign as it is typed right now,
- * so it doesn't have to be saved first.
+ * The preview, the test email and sending. All of them use the campaign as it is typed
+ * right now, so changes don't have to be saved first.
  */
 (function() {
     const byId = (id) => document.getElementById(id);
@@ -31,6 +31,17 @@
     });
 
     container.querySelector('[data-preview-close]').addEventListener('click', () => modal.hide());
+
+    // Send now. A new campaign doesn't have this button until it is saved.
+    byId('newsletter-send-button')?.addEventListener('click', () => {
+        const list = byId('listId').selectedOptions[0];
+
+        Craft.submitForm($('#main-form'), {
+            action: 'newsletter-plugin/campaigns/send',
+            // Without a list, nothing can be sent yet. The page then shows what is missing.
+            confirm: list.value && Craft.t('newsletter-plugin', 'Send this campaign to {list}? You can’t undo this.', { list: list.text }),
+        });
+    });
 
     // Test email
     const address = byId('newsletter-test-address');

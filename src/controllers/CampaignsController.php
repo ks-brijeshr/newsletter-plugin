@@ -15,13 +15,15 @@ use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Control panel pages for campaigns: overview, write, preview, test and delete.
+ * Control panel pages for campaigns: overview, write, preview, test, send and delete.
  */
 class CampaignsController extends BaseCpController
 {
     /** Colour of the dot shown next to each status. */
     private const STATUS_COLORS = [
         Campaign::STATUS_DRAFT => 'light',
+        Campaign::STATUS_SENDING => 'orange',
+        Campaign::STATUS_SENT => 'green',
     ];
 
     public function beforeAction($action): bool
@@ -53,7 +55,7 @@ class CampaignsController extends BaseCpController
     }
 
     /**
-     * The page to write a campaign.
+     * The page to write a campaign. After sending, it only shows the campaign.
      *
      * @param Campaign|null $campaign Set by Craft when saving failed, so the
      * form shows what the user typed together with the errors
@@ -61,12 +63,22 @@ class CampaignsController extends BaseCpController
      */
     public function actionEdit(?int $campaignId = null, ?Campaign $campaign = null): Response
     {
+        $plugin = Plugin::getInstance();
         $campaign ??= $campaignId ? $this->findCampaign($campaignId) : new Campaign();
+
+        if (!$campaign->isDraft()) {
+            return $this->renderTemplate('newsletter-plugin/campaigns/_sent', [
+                'campaign' => $campaign,
+                'counts' => $plugin->getCampaignSender()->getCounts($campaign->id),
+                'html' => $plugin->getMergeTags()->replaceInHtml($campaign->body, $this->createReader()),
+            ]);
+        }
 
         return $this->renderTemplate('newsletter-plugin/campaigns/_edit', [
             'campaign' => $campaign,
             'lists' => $this->getListsForField(),
-            'canUseMergeTags' => Plugin::getInstance()->getFeatures()->isEnabled(Feature::MERGE_TAGS),
+            'subscribedCounts' => $plugin->getLists()->getSubscribedCounts(),
+            'canUseMergeTags' => $plugin->getFeatures()->isEnabled(Feature::MERGE_TAGS),
         ]);
     }
 
@@ -74,14 +86,11 @@ class CampaignsController extends BaseCpController
     {
         $this->requirePostRequest();
 
-        $campaignId = $this->request->getBodyParam('campaignId');
-        $campaign = $campaignId ? $this->findCampaign((int)$campaignId) : new Campaign();
+        $campaign = $this->getCampaignFromForm();
 
-        $campaign->name = $this->request->getBodyParam('name');
-        $campaign->subject = $this->request->getBodyParam('subject');
-        $campaign->body = $this->request->getBodyParam('body');
-        // Without a list field in the form, the campaign keeps its list.
-        $campaign->listId = (int)$this->request->getBodyParam('listId', $campaign->listId) ?: null;
+        if (!$campaign->isDraft()) {
+            return $this->asAlreadySent();
+        }
 
         if (!Plugin::getInstance()->getCampaigns()->saveCampaign($campaign)) {
             return $this->asModelFailure(
@@ -98,18 +107,44 @@ class CampaignsController extends BaseCpController
         );
     }
 
+    /** Saves the campaign as it is typed in the form, and sends it to its list. */
+    public function actionSend(): ?Response
+    {
+        $this->requirePostRequest();
+        // Only a saved campaign. Sending a new one twice by accident would create two of them.
+        $this->request->getRequiredBodyParam('campaignId');
+
+        $plugin = Plugin::getInstance();
+        $campaign = $this->getCampaignFromForm();
+
+        if (!$campaign->isDraft()) {
+            return $this->asAlreadySent();
+        }
+
+        $campaign->setScenario(Campaign::SCENARIO_SEND);
+
+        if (!$plugin->getCampaigns()->saveCampaign($campaign) || !$plugin->getCampaignSender()->start($campaign)) {
+            return $this->asModelFailure(
+                $campaign,
+                Craft::t('newsletter-plugin', 'Couldn’t send campaign.'),
+                'campaign',
+            );
+        }
+
+        return $this->asModelSuccess(
+            $campaign,
+            Craft::t('newsletter-plugin', 'The campaign is being sent.'),
+            'campaign',
+        );
+    }
+
     /** The email as the logged-in user would get it. Nothing is saved or sent. */
     public function actionPreview(): Response
     {
         $this->requirePostRequest();
         $this->requireAcceptsJson();
 
-        $user = Craft::$app->getUser()->getIdentity();
-        $reader = new Subscriber([
-            'email' => $user->email,
-            'firstName' => $user->firstName,
-            'lastName' => $user->lastName,
-        ]);
+        $reader = $this->createReader();
         $mergeTags = Plugin::getInstance()->getMergeTags();
 
         return $this->asJson([
@@ -134,7 +169,7 @@ class CampaignsController extends BaseCpController
             'subject' => $this->request->getBodyParam('subject'),
             'body' => $this->request->getBodyParam('body'),
         ]);
-        $campaign->setScenario(Campaign::SCENARIO_SEND);
+        $campaign->setScenario(Campaign::SCENARIO_TEST);
 
         // Only what is in the email. The campaign may not have a name yet.
         if (!$campaign->validate(['subject', 'body'])) {
@@ -164,6 +199,39 @@ class CampaignsController extends BaseCpController
         }
 
         return $this->asSuccess();
+    }
+
+    /** The campaign from the form that was sent, with everything the user typed. */
+    private function getCampaignFromForm(): Campaign
+    {
+        $campaignId = $this->request->getBodyParam('campaignId');
+        $campaign = $campaignId ? $this->findCampaign((int)$campaignId) : new Campaign();
+
+        $campaign->name = $this->request->getBodyParam('name');
+        $campaign->subject = $this->request->getBodyParam('subject');
+        $campaign->body = $this->request->getBodyParam('body');
+        // Without a list field in the form, the campaign keeps its list.
+        $campaign->listId = (int)$this->request->getBodyParam('listId', $campaign->listId) ?: null;
+
+        return $campaign;
+    }
+
+    /** For a form that was still open in another tab when the campaign was sent. */
+    private function asAlreadySent(): ?Response
+    {
+        return $this->asFailure(Craft::t('newsletter-plugin', 'This campaign was already sent, so it can’t be changed.'));
+    }
+
+    /** The logged-in user as a subscriber, to show an email with their name in it. */
+    private function createReader(): Subscriber
+    {
+        $user = Craft::$app->getUser()->getIdentity();
+
+        return new Subscriber([
+            'email' => $user->email,
+            'firstName' => $user->firstName,
+            'lastName' => $user->lastName,
+        ]);
     }
 
     /** @throws NotFoundHttpException */

@@ -50,10 +50,11 @@ class Campaigns extends Component
     }
 
     /**
-     * Saves a new or existing campaign.
+     * Saves a new campaign or an existing draft. Its status isn't saved: only
+     * CampaignSender changes that, and an old browser tab must not undo it.
      *
      * @return bool false if the details aren't valid. The reasons are in $campaign->getErrors().
-     * @throws InvalidArgumentException if the campaign was deleted in the meantime
+     * @throws InvalidArgumentException if the draft was deleted or sent in the meantime
      */
     public function saveCampaign(Campaign $campaign): bool
     {
@@ -61,10 +62,12 @@ class Campaigns extends Component
             return false;
         }
 
-        $record = $campaign->id ? CampaignRecord::findOne($campaign->id) : new CampaignRecord();
+        $record = $campaign->id
+            ? CampaignRecord::findOne(['id' => $campaign->id, 'status' => Campaign::STATUS_DRAFT])
+            : new CampaignRecord(['status' => Campaign::STATUS_DRAFT]);
 
         if ($record === null) {
-            throw new InvalidArgumentException("No campaign exists with the ID $campaign->id.");
+            throw new InvalidArgumentException("No draft exists with the ID $campaign->id.");
         }
 
         $record->name = $campaign->name;
@@ -72,7 +75,6 @@ class Campaigns extends Component
         $record->subject = $campaign->subject === null ? null : StringHelper::encodeMb4($campaign->subject);
         $record->body = $campaign->body === null ? null : StringHelper::encodeMb4($campaign->body);
         $record->listId = $campaign->listId;
-        $record->status = $campaign->status;
         $record->save(false);
 
         $campaign->id = $record->id;
@@ -113,6 +115,7 @@ class Campaigns extends Component
                 'campaigns.listId',
                 'campaigns.status',
                 'campaigns.dateCreated',
+                'campaigns.dateSent',
                 'listName' => 'lists.name',
             ])
             ->from(['campaigns' => Table::CAMPAIGNS])

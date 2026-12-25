@@ -5,6 +5,7 @@ namespace local\newsletterplugin\services;
 use craft\db\Query;
 use craft\helpers\Db;
 use local\newsletterplugin\db\Table;
+use local\newsletterplugin\models\Subscriber;
 use local\newsletterplugin\models\SubscriberList;
 use local\newsletterplugin\records\SubscriberListRecord;
 use yii\base\Component;
@@ -94,6 +95,24 @@ class Lists extends Component
     public function deleteListById(int $id): bool
     {
         return Db::delete(Table::LISTS, ['id' => $id]) > 0;
+    }
+
+    /**
+     * How many people would get a campaign that is sent to each list now.
+     *
+     * @return array<int, int> Numbers by list ID. A list where nobody is subscribed isn't included.
+     */
+    public function getSubscribedCounts(): array
+    {
+        $counts = (new Query())
+            ->select(['members.listId', 'COUNT(*)'])
+            ->from(['members' => Table::LISTS_SUBSCRIBERS])
+            ->innerJoin(['subscribers' => Table::SUBSCRIBERS], '[[subscribers.id]] = [[members.subscriberId]]')
+            ->where(['subscribers.status' => Subscriber::STATUS_SUBSCRIBED])
+            ->groupBy(['members.listId'])
+            ->pairs();
+
+        return array_map('intval', $counts);
     }
 
     /**

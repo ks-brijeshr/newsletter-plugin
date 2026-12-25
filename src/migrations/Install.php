@@ -66,6 +66,7 @@ class Install extends Migration
             'subject' => $this->text(),
             'body' => $this->mediumText(),
             'status' => $this->string(20)->notNull(),
+            'dateSent' => $this->dateTime(),
             'dateCreated' => $this->dateTime()->notNull(),
             'dateUpdated' => $this->dateTime()->notNull(),
             'uid' => $this->uid(),
@@ -73,6 +74,22 @@ class Install extends Migration
 
         // SET NULL: deleting a list keeps its campaigns.
         $this->addForeignKey(null, Table::CAMPAIGNS, ['listId'], Table::LISTS, ['id'], 'SET NULL');
+
+        $this->createTable(Table::RECIPIENTS, [
+            'id' => $this->primaryKey(),
+            'campaignId' => $this->integer()->notNull(),
+            'subscriberId' => $this->integer(),
+            'status' => $this->string(20)->notNull(),
+        ]);
+
+        // The same person can't get a campaign twice, even if something goes wrong in the code.
+        $this->createIndex(null, Table::RECIPIENTS, ['campaignId', 'subscriberId'], true);
+        // Finds the next person to send to, also on a long list.
+        $this->createIndex(null, Table::RECIPIENTS, ['campaignId', 'status']);
+
+        $this->addForeignKey(null, Table::RECIPIENTS, ['campaignId'], Table::CAMPAIGNS, ['id'], 'CASCADE');
+        // SET NULL: deleting a subscriber keeps the number of emails that were sent.
+        $this->addForeignKey(null, Table::RECIPIENTS, ['subscriberId'], Table::SUBSCRIBERS, ['id'], 'SET NULL');
 
         $this->createTable(Table::PAYMENTS, [
             'id' => $this->primaryKey(),
@@ -95,7 +112,8 @@ class Install extends Migration
     public function safeDown(): bool
     {
         $this->dropTableIfExists(Table::PAYMENTS);
-        // These two come before lists and subscribers, because they point to them.
+        // First the tables that point to others, then the tables they point to.
+        $this->dropTableIfExists(Table::RECIPIENTS);
         $this->dropTableIfExists(Table::CAMPAIGNS);
         $this->dropTableIfExists(Table::LISTS_SUBSCRIBERS);
         $this->dropTableIfExists(Table::LISTS);

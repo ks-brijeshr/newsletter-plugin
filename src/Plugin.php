@@ -12,6 +12,7 @@ use craft\web\UrlManager;
 use craft\web\View;
 use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\services\Campaigns;
+use local\newsletterplugin\services\CampaignSender;
 use local\newsletterplugin\services\Emails;
 use local\newsletterplugin\services\Features;
 use local\newsletterplugin\services\Lists;
@@ -29,6 +30,7 @@ use yii\base\Event;
  * This class only connects the parts together; the real work is in the services.
  *
  * @property-read Campaigns $campaigns
+ * @property-read CampaignSender $campaignSender
  * @property-read Emails $emails
  * @property-read Features $features
  * @property-read Lists $lists
@@ -44,7 +46,7 @@ class Plugin extends BasePlugin
     public const EDITION_PRO = 'pro';
 
     /** Version of the plugin's database tables. Raise it with every new migration. */
-    public string $schemaVersion = '1.6.0';
+    public string $schemaVersion = '1.7.0';
 
     /** Adds the plugin to the control panel's main menu. */
     public bool $hasCpSection = true;
@@ -72,6 +74,7 @@ class Plugin extends BasePlugin
         return [
             'components' => [
                 'campaigns' => Campaigns::class,
+                'campaignSender' => CampaignSender::class,
                 'emails' => Emails::class,
                 'features' => Features::class,
                 'lists' => Lists::class,
@@ -96,6 +99,11 @@ class Plugin extends BasePlugin
     public function getCampaigns(): Campaigns
     {
         return $this->get('campaigns');
+    }
+
+    public function getCampaignSender(): CampaignSender
+    {
+        return $this->get('campaignSender');
     }
 
     public function getEmails(): Emails

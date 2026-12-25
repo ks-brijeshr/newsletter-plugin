@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers, lists, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. You can write campaigns, preview them and send yourself a test email, but not send them to a list yet.
+> **In progress:** features are being added one at a time. Subscribers, lists, campaigns, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. Sending to a segment and reports come next.
 
 ## Lite and Pro
 
@@ -78,7 +78,7 @@ Visitors enter their email and, if they like, their name. Someone who unsubscrib
 
 People you add yourself or import don't get this email. With Craft Pro, you can change its text under **Utilities → System Messages**.
 
-### 4. Write a campaign
+### 4. Write and send a campaign
 
 A campaign is one newsletter. Go to **Campaigns → New campaign** and fill in:
 
@@ -106,6 +106,14 @@ For the unsubscribe link, use the tag as the address of a link: `<a href="{{ uns
 
 - **Preview** shows the email with your own name.
 - **Send test** sends it to one address, with your site's own settings under **Settings → Email**. A subscriber gets it with their own name and unsubscribe link, and that link really works. For any other address, the fallback texts are used and the unsubscribe link doesn't work.
+
+**Send it:** save the campaign, open it again and click **Send now**. Check the list and the number of people in the question that appears, because you can't undo it. Sending needs a subject, a list, and HTML with the merge tag `{{ unsubscribe_url }}`.
+
+- The emails go out in the background, so you can close the page. The status changes from **Draft** to **Sending** and then to **Sent**. Open the campaign to see how many emails were sent and how many failed.
+- Everyone gets their own email, and nobody gets the same campaign twice. Someone who unsubscribes while the campaign is being sent doesn't get it anymore.
+- From then on, the campaign can't be changed. To stop it halfway, delete it.
+- If your mail server stops working, sending stops too. Fix the settings under **Settings → Email**, then go to **Utilities → Queue Manager** and retry the job "Sending a campaign". It continues with the people who didn't get the email yet.
+- Your site needs its full address as **Base URL** under **Settings → Sites**, such as `https://example.com/`. The unsubscribe links in the emails use it.
 
 ### 5. Let people unsubscribe
 

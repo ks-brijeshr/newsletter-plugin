@@ -78,6 +78,7 @@ class Lists extends Component
         }
 
         $record->name = $list->name;
+        $record->doubleOptIn = $list->doubleOptIn;
         $record->save(false);
 
         $list->id = $record->id;
@@ -178,6 +179,7 @@ class Lists extends Component
             ->select([
                 'lists.id',
                 'lists.name',
+                'lists.doubleOptIn',
                 'lists.dateCreated',
                 'lists.uid',
                 'subscriberCount' => 'COUNT([[members.subscriberId]])',

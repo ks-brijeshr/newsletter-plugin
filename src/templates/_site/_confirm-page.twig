@@ -1,0 +1,30 @@
+{#
+ # The page behind the link in the confirmation email. "subscriberUid" comes from the URL.
+ #
+ # Like on the unsubscribe page, only the button does something. A mail program that
+ # opens the link to check it must not confirm the address.
+ #}
+{% extends 'newsletter-plugin/_page' %}
+
+{% set subscriber = plugin('newsletter-plugin').subscribers.getSubscriberByUid(subscriberUid) %}
+
+{% if not subscriber %}
+    {% exit 404 %}
+{% endif %}
+
+{% set title = 'Confirm your subscription'|t('newsletter-plugin') %}
+
+{% block content %}
+    {% if subscriber.canConfirm() %}
+        <p>{{ 'Do you want to get our newsletter at {email}?'|t('newsletter-plugin', { email: subscriber.email }) }}</p>
+
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('newsletter-plugin/confirm') }}
+            {{ hiddenInput('subscriberUid', subscriberUid) }}
+            <button type="submit">{{ 'Confirm'|t('newsletter-plugin') }}</button>
+        </form>
+    {% else %}
+        <p role="status">{{ 'Thank you. Your email {email} is confirmed.'|t('newsletter-plugin', { email: subscriber.email }) }}</p>
+    {% endif %}
+{% endblock %}

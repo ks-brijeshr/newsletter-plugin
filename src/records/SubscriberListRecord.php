@@ -11,6 +11,7 @@ use local\newsletterplugin\db\Table;
  *
  * @property int $id
  * @property string $name
+ * @property bool $doubleOptIn
  */
 class SubscriberListRecord extends ActiveRecord
 {

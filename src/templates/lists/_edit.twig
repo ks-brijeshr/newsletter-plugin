@@ -31,6 +31,19 @@
         <h2>{{ 'Subscribe form'|t('newsletter-plugin') }}</h2>
         <p>{{ 'Everyone who fills in this form joins the list.'|t('newsletter-plugin') }}</p>
 
+        {% set isSwitchLocked = not canTurnOnDoubleOptIn and not list.doubleOptIn %}
+        {{ forms.lightswitchField({
+            label: 'Double opt-in'|t('newsletter-plugin'),
+            instructions: 'New people get an email with a link to confirm their address. Until they confirm, their status is Pending and they don’t get campaigns.'|t('newsletter-plugin'),
+            name: 'doubleOptIn',
+            id: 'doubleOptIn',
+            on: list.doubleOptIn,
+            disabled: isSwitchLocked,
+        }) }}
+        {% if isSwitchLocked %}
+            <button type="button" class="btn small" data-upgrade="{{ 'Double opt-in is a Pro feature.'|t('newsletter-plugin') }}">{{ 'Upgrade'|t('newsletter-plugin') }}</button>
+        {% endif %}
+
         {{ forms.copytextField({
             label: 'Link to a ready page'|t('newsletter-plugin'),
             id: 'formUrl',

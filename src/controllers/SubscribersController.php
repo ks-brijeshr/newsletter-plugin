@@ -27,6 +27,7 @@ class SubscribersController extends BaseCpController
     /** Colour of the dot shown next to each status. */
     private const STATUS_COLORS = [
         Subscriber::STATUS_SUBSCRIBED => 'green',
+        Subscriber::STATUS_PENDING => 'yellow',
         Subscriber::STATUS_UNSUBSCRIBED => 'light',
         Subscriber::STATUS_BOUNCED => 'orange',
         Subscriber::STATUS_SUPPRESSED => 'red',

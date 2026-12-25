@@ -42,7 +42,7 @@ class SubscribeController extends BaseSiteController
             'lastName' => $this->getText('lastName'),
         ]);
 
-        if (!$isBot && !$plugin->getSubscribers()->subscribe($subscriber, $list->id)) {
+        if (!$isBot && !$plugin->getSubscribers()->subscribe($subscriber, $list)) {
             // Craft shows the page again, with this subscriber as a variable.
             return $this->asModelFailure($subscriber, modelName: 'newsletterSubscriber');
         }

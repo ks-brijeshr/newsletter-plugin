@@ -1,0 +1,33 @@
+{# Explains the merge tags under the HTML field. MergeTags::getValues() has the list. #}
+{% set tags = [
+    { code: '{{ unsubscribe_url }}', text: 'The person’s own link to unsubscribe'|t('newsletter-plugin') },
+] %}
+{% if canUseMergeTags %}
+    {% set tags = [
+        { code: '{{ first_name or "there" }}', text: 'First name, or “there” if we don’t know it'|t('newsletter-plugin') },
+        { code: '{{ last_name }}', text: 'Last name'|t('newsletter-plugin') },
+        { code: '{{ email }}', text: 'Email'|t('newsletter-plugin') },
+    ]|merge(tags) %}
+{% endif %}
+
+<table class="data">
+    <caption class="visually-hidden">{{ 'Merge tags'|t('newsletter-plugin') }}</caption>
+    <thead>
+        <tr>
+            <th scope="col">{{ 'Merge tag'|t('newsletter-plugin') }}</th>
+            <th scope="col">{{ 'In the email'|t('newsletter-plugin') }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for tag in tags %}
+            <tr>
+                <td><code>{{ tag.code }}</code></td>
+                <td>{{ tag.text }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if not canUseMergeTags %}
+    <button type="button" class="btn small" data-upgrade="{{ 'Merge tags for names are a Pro feature.'|t('newsletter-plugin') }}">{{ 'Upgrade'|t('newsletter-plugin') }}</button>
+{% endif %}

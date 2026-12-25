@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers, lists, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. You can write and preview campaigns, but not send them yet.
+> **In progress:** features are being added one at a time. Subscribers, lists, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. You can write campaigns, preview them and send yourself a test email, but not send them to a list yet.
 
 ## Lite and Pro
 
@@ -87,11 +87,29 @@ A campaign is one newsletter. Go to **Campaigns → New campaign** and fill in:
 - **List:** who gets the campaign. Only people with the status **Subscribed** get it.
 - **HTML:** the code of the email. Write it, or paste it from an email template.
 
-Click **Preview** to see how the email looks, also before you save it. A campaign needs only a name to be saved, so you can finish it later. To save and keep writing, press Ctrl+S, or ⌘S on a Mac.
+A campaign needs only a name to be saved, so you can finish it later. To save and keep writing, press Ctrl+S, or ⌘S on a Mac.
+
+**Merge tags** put each person's own details in the subject or the HTML:
+
+| Merge tag | In the email |
+| --- | --- |
+| `{{ first_name }}` | First name |
+| `{{ last_name }}` | Last name |
+| `{{ email }}` | Email |
+| `{{ unsubscribe_url }}` | The person's own link to unsubscribe |
+
+Not everyone gives you their name. Add `or` and a text in quotes to say what to show then: `Hi {{ first_name or "there" }}` becomes "Hi Ana" or "Hi there".
+
+For the unsubscribe link, use the tag as the address of a link: `<a href="{{ unsubscribe_url }}">Unsubscribe</a>`.
+
+**Check the email** before you send it. Both ways work before you save, too:
+
+- **Preview** shows the email with your own name.
+- **Send test** sends it to one address, with your site's own settings under **Settings → Email**. A subscriber gets it with their own name and unsubscribe link, and that link really works. For any other address, the fallback texts are used and the unsubscribe link doesn't work.
 
 ### 5. Let people unsubscribe
 
-Every subscriber has their own unsubscribe link. You find it at the bottom of the subscriber's page. It opens a page with a button, and one click on it stops all your newsletters for that person. They stay on their lists, but with the status **Unsubscribed**.
+Every subscriber has their own unsubscribe link. In a campaign, the merge tag `{{ unsubscribe_url }}` adds it. You also find it at the bottom of the subscriber's page. It opens a page with a button, and one click on it stops all your newsletters for that person. They stay on their lists, but with the status **Unsubscribed**.
 
 Unsubscribing always works, in Lite and in Pro.
 

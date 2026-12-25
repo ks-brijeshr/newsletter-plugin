@@ -8,12 +8,14 @@ use craft\helpers\UrlHelper;
 use craft\i18n\Locale;
 use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\models\Campaign;
+use local\newsletterplugin\models\Subscriber;
 use local\newsletterplugin\Plugin;
+use yii\validators\EmailValidator;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Control panel pages for campaigns: overview, write, edit and delete.
+ * Control panel pages for campaigns: overview, write, preview, test and delete.
  */
 class CampaignsController extends BaseCpController
 {
@@ -64,6 +66,7 @@ class CampaignsController extends BaseCpController
         return $this->renderTemplate('newsletter-plugin/campaigns/_edit', [
             'campaign' => $campaign,
             'lists' => $this->getListsForField(),
+            'canUseMergeTags' => Plugin::getInstance()->getFeatures()->isEnabled(Feature::MERGE_TAGS),
         ]);
     }
 
@@ -93,6 +96,60 @@ class CampaignsController extends BaseCpController
             Craft::t('newsletter-plugin', 'Campaign saved.'),
             'campaign',
         );
+    }
+
+    /** The email as the logged-in user would get it. Nothing is saved or sent. */
+    public function actionPreview(): Response
+    {
+        $this->requirePostRequest();
+        $this->requireAcceptsJson();
+
+        $user = Craft::$app->getUser()->getIdentity();
+        $reader = new Subscriber([
+            'email' => $user->email,
+            'firstName' => $user->firstName,
+            'lastName' => $user->lastName,
+        ]);
+        $mergeTags = Plugin::getInstance()->getMergeTags();
+
+        return $this->asJson([
+            'subject' => $mergeTags->replaceInText($this->request->getBodyParam('subject', ''), $reader),
+            'html' => $mergeTags->replaceInHtml($this->request->getBodyParam('body', ''), $reader),
+        ]);
+    }
+
+    /** Sends the campaign to one address, as it is typed in the form. */
+    public function actionSendTest(): ?Response
+    {
+        $this->requirePostRequest();
+        $this->requireAcceptsJson();
+
+        $address = trim($this->request->getBodyParam('address', ''));
+
+        if (!(new EmailValidator())->validate($address)) {
+            return $this->asFailure(Craft::t('newsletter-plugin', 'Enter a valid email for the test.'));
+        }
+
+        $campaign = new Campaign([
+            'subject' => $this->request->getBodyParam('subject'),
+            'body' => $this->request->getBodyParam('body'),
+        ]);
+        $campaign->setScenario(Campaign::SCENARIO_SEND);
+
+        // Only what is in the email. The campaign may not have a name yet.
+        if (!$campaign->validate(['subject', 'body'])) {
+            return $this->asFailure(implode(' ', $campaign->getErrorSummary(true)));
+        }
+
+        $plugin = Plugin::getInstance();
+        // Someone who isn't a subscriber has no name, so the test shows the fallbacks.
+        $reader = $plugin->getSubscribers()->getSubscriberByEmail($address) ?? new Subscriber(['email' => $address]);
+
+        if (!$plugin->getEmails()->sendCampaign($campaign, $reader)) {
+            return $this->asFailure(Craft::t('newsletter-plugin', 'Couldn’t send the test email. Check your site’s email settings.'));
+        }
+
+        return $this->asSuccess(Craft::t('newsletter-plugin', 'Test email sent to {email}.', ['email' => $address]));
     }
 
     public function actionDelete(): ?Response

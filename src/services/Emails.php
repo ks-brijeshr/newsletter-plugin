@@ -33,7 +33,7 @@ class Emails extends Component
                 'key' => self::CONFIRMATION_KEY,
                 'heading' => Craft::t('newsletter-plugin', 'When someone fills in a subscribe form with double opt-in:'),
                 'subject' => Craft::t('newsletter-plugin', 'Confirm your subscription'),
-                'body' => Craft::t('newsletter-plugin', "Hello,\n\nThank you for subscribing to the newsletter of {{systemName}}. Please confirm your email on this page:\n\n<{{link}}>\n\nIf you didn’t ask for this, just ignore this email. You won’t get our newsletter."),
+                'body' => Craft::t('newsletter-plugin', "Hello,\n\nThank you for subscribing to the newsletter of {{systemName}}. Please confirm your email:\n\n[Confirm my email]({{link}})\n\nIf you didn’t ask for this, just ignore this email. You won’t get our newsletter."),
             ],
         ];
     }

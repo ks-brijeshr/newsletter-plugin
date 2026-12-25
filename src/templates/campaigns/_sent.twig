@@ -1,0 +1,43 @@
+{# A campaign that is being sent or was sent. It can't be changed anymore, so there is no form. #}
+{% extends 'newsletter-plugin/_layout' %}
+
+{% set title = campaign.name %}
+{% set selectedSubnavItem = 'campaigns' %}
+{% set crumbs = [
+    { label: 'Campaigns'|t('newsletter-plugin'), url: cpUrl('newsletter-plugin/campaigns') },
+] %}
+
+{% set rows = [
+    { label: 'Status'|t('newsletter-plugin'), value: constant('STATUSES', campaign)[campaign.status]|t('newsletter-plugin') },
+    { label: 'Subject'|t('newsletter-plugin'), value: campaign.subject },
+    { label: 'List'|t('newsletter-plugin'), value: campaign.listName ?? '–' },
+    { label: 'Emails sent'|t('newsletter-plugin'), value: counts.sent },
+    { label: 'Emails that failed'|t('newsletter-plugin'), value: counts.failed },
+] %}
+{% if campaign.isSending() %}
+    {% set rows = rows|merge([{ label: 'People waiting'|t('newsletter-plugin'), value: counts.waiting }]) %}
+{% else %}
+    {% set rows = rows|merge([{ label: 'Finished'|t('newsletter-plugin'), value: campaign.dateSent|datetime('short') }]) %}
+{% endif %}
+
+{% block content %}
+    {% if campaign.isSending() %}
+        <p>{{ 'The emails are going out in the background. Reload this page to see how many are sent. If the numbers don’t change, look under Utilities → Queue Manager.'|t('newsletter-plugin') }}</p>
+    {% endif %}
+
+    <table class="data fullwidth">
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <th scope="row" class="light">{{ row.label }}</th>
+                    <td>{{ row.value }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <hr>
+
+    {# "sandbox" stops scripts in the email from running. See _components/preview-modal. #}
+    <iframe sandbox srcdoc="{{ html }}" title="{{ 'Preview'|t('newsletter-plugin') }}" width="100%" height="500"></iframe>
+{% endblock %}

@@ -48,6 +48,11 @@ class MergeTags extends Component
         return array_values(array_unique($matches[0]));
     }
 
+    public function hasUnsubscribeTag(string $html): bool
+    {
+        return preg_match('/{{\s*unsubscribe_url\b/', $html) === 1;
+    }
+
     /**
      * The value of every tag that this edition can use.
      *

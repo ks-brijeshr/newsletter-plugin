@@ -1,4 +1,4 @@
-{# Write or edit one campaign. The form posts to CampaignsController::actionSave(). #}
+{# Write, edit and send one campaign. The form posts to CampaignsController::actionSave() or actionSend(). #}
 {% extends 'newsletter-plugin/_layout' %}
 {% import '_includes/forms' as forms %}
 
@@ -20,10 +20,16 @@
 
 {% set listOptions = [{ label: 'Choose a list'|t('newsletter-plugin'), value: '' }] %}
 {% for list in lists %}
-    {% set listOptions = listOptions|merge([{ label: list.name, value: list.id }]) %}
+    {% set listOptions = listOptions|merge([{
+        label: '{name} ({count} subscribed)'|t('newsletter-plugin', { name: list.name, count: subscribedCounts[list.id] ?? 0 }),
+        value: list.id,
+    }]) %}
 {% endfor %}
 
 {% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\campaign\\CampaignAsset') %}
+{% do view.registerTranslations('newsletter-plugin', [
+    'Send this campaign to {list}? You can’t undo this.',
+]) %}
 {% html at endBody %}
     {% include 'newsletter-plugin/_components/preview-modal' only %}
 {% endhtml %}
@@ -32,6 +38,9 @@
     <button type="button" id="newsletter-preview-button" class="btn" data-icon="view">
         {{ 'Preview'|t('newsletter-plugin') }}
     </button>
+    {% if campaign.id %}
+        <button type="button" id="newsletter-send-button" class="btn">{{ 'Send now'|t('newsletter-plugin') }}</button>
+    {% endif %}
     {{ parent() }}
 {% endblock %}
 

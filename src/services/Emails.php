@@ -7,6 +7,7 @@ use craft\helpers\Template;
 use local\newsletterplugin\models\Campaign;
 use local\newsletterplugin\models\Subscriber;
 use local\newsletterplugin\Plugin;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 use yii\base\Component;
 
 /**
@@ -73,18 +74,26 @@ class Emails extends Component
     /**
      * Sends a campaign to one person, with their own name and unsubscribe link in it.
      *
-     * @param Campaign $campaign Must be valid in Campaign::SCENARIO_SEND
+     * @param Campaign $campaign Must be valid in SCENARIO_TEST or SCENARIO_SEND
      * @return bool false if it couldn't be sent. Craft's log has the reason.
      */
     public function sendCampaign(Campaign $campaign, Subscriber $subscriber): bool
     {
         $mergeTags = Plugin::getInstance()->getMergeTags();
 
-        return Craft::$app->getMailer()
-            ->compose()
-            ->setTo($subscriber->email)
-            ->setSubject($mergeTags->replaceInText($campaign->subject, $subscriber))
-            ->setHtmlBody($mergeTags->replaceInHtml($campaign->body, $subscriber))
-            ->send();
+        try {
+            return Craft::$app->getMailer()
+                ->compose()
+                ->setTo($subscriber->email)
+                ->setSubject($mergeTags->replaceInText($campaign->subject, $subscriber))
+                ->setHtmlBody($mergeTags->replaceInHtml($campaign->body, $subscriber))
+                ->send();
+        } catch (RfcComplianceException $e) {
+            // Craft's email check accepts a few addresses that the mail library refuses.
+            // One of them must not stop the campaign for everyone else.
+            Craft::$app->getErrorHandler()->logException($e);
+
+            return false;
+        }
     }
 }

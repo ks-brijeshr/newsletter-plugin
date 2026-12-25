@@ -6,6 +6,7 @@ use Craft;
 use craft\base\Model;
 use craft\validators\StringValidator;
 use DateTime;
+use local\newsletterplugin\Plugin;
 use local\newsletterplugin\records\SubscriberListRecord;
 use yii\validators\ExistValidator;
 
@@ -14,6 +15,9 @@ use yii\validators\ExistValidator;
  */
 class Campaign extends Model
 {
+    /** Checks everything an email needs. Without it, only what a draft needs is checked. */
+    public const SCENARIO_SEND = 'send';
+
     /** Still being written. Nobody got it yet. */
     public const STATUS_DRAFT = 'draft';
 
@@ -51,6 +55,19 @@ class Campaign extends Model
         ];
     }
 
+    /** Refuses merge tags with a mistake, because everyone would see them in their email. */
+    public function validateMergeTags(string $attribute): void
+    {
+        $invalidTags = Plugin::getInstance()->getMergeTags()->findInvalidTags($this->$attribute);
+
+        if ($invalidTags) {
+            $this->addError($attribute, Craft::t('newsletter-plugin', '{attribute} has merge tags that don’t work: {tags}', [
+                'attribute' => $this->getAttributeLabel($attribute),
+                'tags' => implode(', ', $invalidTags),
+            ]));
+        }
+    }
+
     /** A draft needs only a name, so it can be saved before it is finished. */
     protected function defineRules(): array
     {
@@ -61,6 +78,8 @@ class Campaign extends Model
             // Emoji work in the subject and the body. See Campaigns::saveCampaign().
             [['name'], StringValidator::class, 'max' => 255, 'disallowMb4' => true],
             [['subject'], 'string', 'max' => 255],
+            [['subject', 'body'], 'required', 'on' => self::SCENARIO_SEND],
+            [['subject', 'body'], 'validateMergeTags', 'on' => self::SCENARIO_SEND],
             [
                 ['listId'],
                 ExistValidator::class,

@@ -79,4 +79,18 @@
         value: campaign.body,
         errors: campaign.getErrors('body'),
     }) }}
+
+    {% include 'newsletter-plugin/campaigns/_merge-tags' with { canUseMergeTags: canUseMergeTags } only %}
+
+    <hr>
+
+    {# No name, so it isn't saved with the campaign. #}
+    {{ forms.textField({
+        label: 'Send a test email to'|t('newsletter-plugin'),
+        instructions: 'You don’t have to save first. A subscriber gets it with their own name and unsubscribe link. For any other email, the unsubscribe link doesn’t work.'|t('newsletter-plugin'),
+        id: 'newsletter-test-address',
+        type: 'email',
+        value: currentUser.email,
+    }) }}
+    <button type="button" id="newsletter-test-button" class="btn">{{ 'Send test'|t('newsletter-plugin') }}</button>
 {% endblock %}

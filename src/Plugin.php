@@ -15,6 +15,7 @@ use local\newsletterplugin\services\Campaigns;
 use local\newsletterplugin\services\Emails;
 use local\newsletterplugin\services\Features;
 use local\newsletterplugin\services\Lists;
+use local\newsletterplugin\services\MergeTags;
 use local\newsletterplugin\services\Payments;
 use local\newsletterplugin\services\PayPal;
 use local\newsletterplugin\services\SubscriberCsv;
@@ -31,6 +32,7 @@ use yii\base\Event;
  * @property-read Emails $emails
  * @property-read Features $features
  * @property-read Lists $lists
+ * @property-read MergeTags $mergeTags
  * @property-read Payments $payments
  * @property-read PayPal $payPal
  * @property-read SubscriberCsv $subscriberCsv
@@ -73,6 +75,7 @@ class Plugin extends BasePlugin
                 'emails' => Emails::class,
                 'features' => Features::class,
                 'lists' => Lists::class,
+                'mergeTags' => MergeTags::class,
                 'payments' => Payments::class,
                 'payPal' => PayPal::class,
                 'subscriberCsv' => SubscriberCsv::class,
@@ -108,6 +111,11 @@ class Plugin extends BasePlugin
     public function getLists(): Lists
     {
         return $this->get('lists');
+    }
+
+    public function getMergeTags(): MergeTags
+    {
+        return $this->get('mergeTags');
     }
 
     public function getPayments(): Payments

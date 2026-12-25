@@ -4,14 +4,17 @@ namespace local\newsletterplugin\services;
 
 use Craft;
 use craft\helpers\Template;
+use local\newsletterplugin\models\Campaign;
 use local\newsletterplugin\models\Subscriber;
+use local\newsletterplugin\Plugin;
 use yii\base\Component;
 
 /**
- * Sends the plugin's own emails, such as the one to confirm an address.
+ * Sends the plugin's emails, with the site's own mail settings.
  *
- * They are Craft system messages, like the email to reset a password. So they use
- * the site's mail settings and design, and an admin can change their text.
+ * The email to confirm an address is a Craft system message, like the one to reset a
+ * password. So it uses the site's design, and an admin can change its text. A campaign
+ * isn't, because its HTML is already the whole email.
  */
 class Emails extends Component
 {
@@ -65,5 +68,23 @@ class Emails extends Component
         }
 
         return $isSent;
+    }
+
+    /**
+     * Sends a campaign to one person, with their own name and unsubscribe link in it.
+     *
+     * @param Campaign $campaign Must be valid in Campaign::SCENARIO_SEND
+     * @return bool false if it couldn't be sent. Craft's log has the reason.
+     */
+    public function sendCampaign(Campaign $campaign, Subscriber $subscriber): bool
+    {
+        $mergeTags = Plugin::getInstance()->getMergeTags();
+
+        return Craft::$app->getMailer()
+            ->compose()
+            ->setTo($subscriber->email)
+            ->setSubject($mergeTags->replaceInText($campaign->subject, $subscriber))
+            ->setHtmlBody($mergeTags->replaceInHtml($campaign->body, $subscriber))
+            ->send();
     }
 }

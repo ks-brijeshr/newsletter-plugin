@@ -44,6 +44,14 @@ class Lists extends Component
         return $row ? new SubscriberList($row) : null;
     }
 
+    /** The UID is the list's public ID. It can't be guessed, unlike the ID. */
+    public function getListByUid(string $uid): ?SubscriberList
+    {
+        $row = $this->createQuery()->where(['lists.uid' => $uid])->one();
+
+        return $row ? new SubscriberList($row) : null;
+    }
+
     public function getListByName(string $name): ?SubscriberList
     {
         $row = $this->createQuery()->where(['lists.name' => trim($name)])->one();
@@ -171,6 +179,7 @@ class Lists extends Component
                 'lists.id',
                 'lists.name',
                 'lists.dateCreated',
+                'lists.uid',
                 'subscriberCount' => 'COUNT([[members.subscriberId]])',
             ])
             ->from(['lists' => Table::LISTS])

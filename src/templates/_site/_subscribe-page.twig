@@ -1,0 +1,30 @@
+{# A ready page with the subscribe form of one list. "listUid" comes from the URL. #}
+{% set newsletter = plugin('newsletter-plugin') %}
+
+{% if not newsletter.features.isEnabled('forms') or not newsletter.lists.getListByUid(listUid) %}
+    {% exit 404 %}
+{% endif %}
+
+{# The list's name isn't shown, because it may be meant only for the control panel. #}
+{% set title = 'Subscribe to our newsletter'|t('newsletter-plugin') %}
+
+<!DOCTYPE html>
+<html lang="{{ currentSite.language }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ title }} - {{ siteName }}</title>
+    <style>
+        body { max-width: 26rem; margin: 3rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; color: #1f2933; }
+        label { display: block; margin-bottom: 1rem; }
+        input { display: block; box-sizing: border-box; width: 100%; padding: .5rem; font: inherit; border: 1px solid #7b8794; border-radius: 4px; }
+        button { padding: .5rem 1.25rem; font: inherit; color: #fff; background: #1f2933; border: 0; border-radius: 4px; cursor: pointer; }
+        .newsletter-errors { padding-left: 1.25rem; color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <h1>{{ title }}</h1>
+    {% include 'newsletter-plugin/_subscribe-form' %}
+</body>
+</html>

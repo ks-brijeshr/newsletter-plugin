@@ -24,4 +24,26 @@
         required: true,
         autofocus: true,
     }) }}
+
+    {% if hasForm %}
+        {% set formUrl = siteUrl('newsletter/subscribe/' ~ list.uid) %}
+        <hr>
+        <h2>{{ 'Subscribe form'|t('newsletter-plugin') }}</h2>
+        <p>{{ 'Everyone who fills in this form joins the list.'|t('newsletter-plugin') }}</p>
+
+        {{ forms.copytextField({
+            label: 'Link to a ready page'|t('newsletter-plugin'),
+            id: 'formUrl',
+            value: formUrl,
+        }) }}
+        <p><a href="{{ formUrl }}" class="go" target="_blank" rel="noopener">{{ 'Open the page'|t('newsletter-plugin') }}</a></p>
+
+        {{ forms.copytextField({
+            label: 'Code for your own page'|t('newsletter-plugin'),
+            instructions: 'Paste it into a Twig template of your website.'|t('newsletter-plugin'),
+            id: 'formCode',
+            class: 'code',
+            value: "{% include 'newsletter-plugin/_subscribe-form' with { listUid: '" ~ list.uid ~ "' } %}",
+        }) }}
+    {% endif %}
 {% endblock %}

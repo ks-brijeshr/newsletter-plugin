@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers, lists, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. Campaigns can't be sent yet.
+> **In progress:** features are being added one at a time. Subscribers, lists, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. You can write and preview campaigns, but not send them yet.
 
 ## Lite and Pro
 
@@ -78,13 +78,24 @@ Visitors enter their email and, if they like, their name. Someone who unsubscrib
 
 People you add yourself or import don't get this email. With Craft Pro, you can change its text under **Utilities → System Messages**.
 
-### 4. Let people unsubscribe
+### 4. Write a campaign
+
+A campaign is one newsletter. Go to **Campaigns → New campaign** and fill in:
+
+- **Name:** only you see it.
+- **Subject:** the line your subscribers see in their inbox.
+- **List:** who gets the campaign. Only people with the status **Subscribed** get it.
+- **HTML:** the code of the email. Write it, or paste it from an email template.
+
+Click **Preview** to see how the email looks, also before you save it. A campaign needs only a name to be saved, so you can finish it later. To save and keep writing, press Ctrl+S, or ⌘S on a Mac.
+
+### 5. Let people unsubscribe
 
 Every subscriber has their own unsubscribe link. You find it at the bottom of the subscriber's page. It opens a page with a button, and one click on it stops all your newsletters for that person. They stay on their lists, but with the status **Unsubscribed**.
 
 Unsubscribing always works, in Lite and in Pro.
 
-### 5. Import subscribers from a CSV file (Pro)
+### 6. Import subscribers from a CSV file (Pro)
 
 Go to **Subscribers → Import CSV**. The first row of the file must have the column names:
 
@@ -99,7 +110,7 @@ Go to **Subscribers → Import CSV**. The first row of the file must have the co
 - A row with a problem is shown with its row number, and the other rows are still imported.
 - A file can have up to 2,000 rows and must be saved as UTF-8. In Excel, choose **CSV UTF-8**.
 
-### 6. Export subscribers to a CSV file (Pro)
+### 7. Export subscribers to a CSV file (Pro)
 
 Go to **Subscribers → Export CSV**. The file has all your subscribers with their status and lists.
 

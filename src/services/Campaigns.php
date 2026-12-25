@@ -1,0 +1,122 @@
+<?php
+
+namespace local\newsletterplugin\services;
+
+use craft\db\Query;
+use craft\helpers\Db;
+use craft\helpers\StringHelper;
+use local\newsletterplugin\db\Table;
+use local\newsletterplugin\models\Campaign;
+use local\newsletterplugin\records\CampaignRecord;
+use yii\base\Component;
+use yii\base\InvalidArgumentException;
+
+/**
+ * Reads and writes campaigns.
+ */
+class Campaigns extends Component
+{
+    /**
+     * Campaigns, newest first. Their HTML is not loaded, because it can be long.
+     *
+     * @return Campaign[]
+     */
+    public function getCampaigns(int $offset, int $limit): array
+    {
+        $rows = $this->createQuery()
+            // The ID decides the order when several were added in the same second.
+            ->orderBy(['campaigns.dateCreated' => SORT_DESC, 'campaigns.id' => SORT_DESC])
+            ->offset($offset)
+            ->limit($limit)
+            ->all();
+
+        return array_map(fn(array $row) => $this->createCampaign($row), $rows);
+    }
+
+    public function getTotalCampaigns(): int
+    {
+        return (int)(new Query())->from(Table::CAMPAIGNS)->count();
+    }
+
+    /** One campaign, together with its HTML. */
+    public function getCampaignById(int $id): ?Campaign
+    {
+        $row = $this->createQuery()
+            ->addSelect(['campaigns.body'])
+            ->where(['campaigns.id' => $id])
+            ->one();
+
+        return $row ? $this->createCampaign($row) : null;
+    }
+
+    /**
+     * Saves a new or existing campaign.
+     *
+     * @return bool false if the details aren't valid. The reasons are in $campaign->getErrors().
+     * @throws InvalidArgumentException if the campaign was deleted in the meantime
+     */
+    public function saveCampaign(Campaign $campaign): bool
+    {
+        if (!$campaign->validate()) {
+            return false;
+        }
+
+        $record = $campaign->id ? CampaignRecord::findOne($campaign->id) : new CampaignRecord();
+
+        if ($record === null) {
+            throw new InvalidArgumentException("No campaign exists with the ID $campaign->id.");
+        }
+
+        $record->name = $campaign->name;
+        // Many MySQL databases can't store emoji, so they are saved as codes such as "&#x1f389;".
+        $record->subject = $campaign->subject === null ? null : StringHelper::encodeMb4($campaign->subject);
+        $record->body = $campaign->body === null ? null : StringHelper::encodeMb4($campaign->body);
+        $record->listId = $campaign->listId;
+        $record->status = $campaign->status;
+        $record->save(false);
+
+        $campaign->id = $record->id;
+
+        return true;
+    }
+
+    /** Returns false if there was nothing to delete. */
+    public function deleteCampaignById(int $id): bool
+    {
+        return Db::delete(Table::CAMPAIGNS, ['id' => $id]) > 0;
+    }
+
+    private function createCampaign(array $row): Campaign
+    {
+        foreach (['subject', 'body'] as $attribute) {
+            if (isset($row[$attribute])) {
+                $row[$attribute] = $this->decodeEmoji($row[$attribute]);
+            }
+        }
+
+        return new Campaign($row);
+    }
+
+    /** Turns the codes that saveCampaign() made back into emoji. Other HTML codes stay as they are. */
+    private function decodeEmoji(string $text): string
+    {
+        return preg_replace_callback('/&#x[0-9a-f]{5,6};/', fn(array $match) => html_entity_decode($match[0]), $text);
+    }
+
+    private function createQuery(): Query
+    {
+        return (new Query())
+            ->select([
+                'campaigns.id',
+                'campaigns.name',
+                'campaigns.subject',
+                'campaigns.listId',
+                'campaigns.status',
+                'campaigns.dateCreated',
+                'listName' => 'lists.name',
+            ])
+            ->from(['campaigns' => Table::CAMPAIGNS])
+            // A left join, so a campaign without a list is included too.
+            ->leftJoin(['lists' => Table::LISTS], '[[lists.id]] = [[campaigns.listId]]');
+    }
+}

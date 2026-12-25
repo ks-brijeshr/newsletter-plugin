@@ -1,0 +1,49 @@
+{# All campaigns. Craft's own table loads the rows from CampaignsController::actionTableData(). #}
+{% extends 'newsletter-plugin/_layout' %}
+
+{% set title = 'Campaigns'|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'campaigns' %}
+
+{% do view.registerAssetBundle('craft\\web\\assets\\admintable\\AdminTableAsset') %}
+{% do view.registerTranslations('newsletter-plugin', [
+    'Added',
+    'campaign',
+    'campaigns',
+    'List',
+    'Name',
+    'No campaigns yet.',
+    'Status',
+    'Subject',
+]) %}
+
+{% block actionButton %}
+    {{ parent() }}
+    <a class="btn submit add icon" href="{{ cpUrl('newsletter-plugin/campaigns/new') }}">
+        {{ 'New campaign'|t('newsletter-plugin') }}
+    </a>
+{% endblock %}
+
+{% block content %}
+    <div id="newsletter-campaigns"></div>
+{% endblock %}
+
+{% js %}
+    new Craft.VueAdminTable({
+        container: '#newsletter-campaigns',
+        columns: [
+            { name: '__slot:title', title: Craft.t('newsletter-plugin', 'Name') },
+            { name: 'subject', title: Craft.t('newsletter-plugin', 'Subject') },
+            { name: 'list', title: Craft.t('newsletter-plugin', 'List') },
+            { name: 'campaignStatus', title: Craft.t('newsletter-plugin', 'Status') },
+            { name: 'dateAdded', title: Craft.t('newsletter-plugin', 'Added') },
+        ],
+        tableDataEndpoint: 'newsletter-plugin/campaigns/table-data',
+        deleteAction: 'newsletter-plugin/campaigns/delete',
+        itemLabels: {
+            singular: Craft.t('newsletter-plugin', 'campaign'),
+            plural: Craft.t('newsletter-plugin', 'campaigns'),
+        },
+        emptyMessage: Craft.t('newsletter-plugin', 'No campaigns yet.'),
+        perPage: 50,
+    });
+{% endjs %}

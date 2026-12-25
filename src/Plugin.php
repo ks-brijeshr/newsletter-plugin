@@ -11,6 +11,7 @@ use craft\services\SystemMessages;
 use craft\web\UrlManager;
 use craft\web\View;
 use local\newsletterplugin\editions\Feature;
+use local\newsletterplugin\services\Campaigns;
 use local\newsletterplugin\services\Emails;
 use local\newsletterplugin\services\Features;
 use local\newsletterplugin\services\Lists;
@@ -26,6 +27,7 @@ use yii\base\Event;
  * Craft creates one instance of this class on every request and calls init().
  * This class only connects the parts together; the real work is in the services.
  *
+ * @property-read Campaigns $campaigns
  * @property-read Emails $emails
  * @property-read Features $features
  * @property-read Lists $lists
@@ -40,7 +42,7 @@ class Plugin extends BasePlugin
     public const EDITION_PRO = 'pro';
 
     /** Version of the plugin's database tables. Raise it with every new migration. */
-    public string $schemaVersion = '1.5.0';
+    public string $schemaVersion = '1.6.0';
 
     /** Adds the plugin to the control panel's main menu. */
     public bool $hasCpSection = true;
@@ -67,6 +69,7 @@ class Plugin extends BasePlugin
     {
         return [
             'components' => [
+                'campaigns' => Campaigns::class,
                 'emails' => Emails::class,
                 'features' => Features::class,
                 'lists' => Lists::class,
@@ -85,6 +88,11 @@ class Plugin extends BasePlugin
         $this->registerCpRoutes();
         $this->registerSitePages();
         $this->registerSystemMessages();
+    }
+
+    public function getCampaigns(): Campaigns
+    {
+        return $this->get('campaigns');
     }
 
     public function getEmails(): Emails
@@ -131,6 +139,13 @@ class Plugin extends BasePlugin
             'url' => 'newsletter-plugin',
         ];
 
+        if ($this->getFeatures()->isEnabled(Feature::CAMPAIGNS)) {
+            $item['subnav']['campaigns'] = [
+                'label' => Craft::t('newsletter-plugin', 'Campaigns'),
+                'url' => 'newsletter-plugin/campaigns',
+            ];
+        }
+
         if ($this->getFeatures()->isEnabled(Feature::SUBSCRIBERS)) {
             $item['subnav']['subscribers'] = [
                 'label' => Craft::t('newsletter-plugin', 'Subscribers'),
@@ -159,6 +174,9 @@ class Plugin extends BasePlugin
                 // PayPal sends the buyer back to these two.
                 $event->rules['newsletter-plugin/payments/complete'] = 'newsletter-plugin/payments/complete';
                 $event->rules['newsletter-plugin/payments/cancel'] = 'newsletter-plugin/payments/cancel';
+                $event->rules['newsletter-plugin/campaigns'] = 'newsletter-plugin/campaigns/index';
+                $event->rules['newsletter-plugin/campaigns/new'] = 'newsletter-plugin/campaigns/edit';
+                $event->rules['newsletter-plugin/campaigns/<campaignId:\d+>'] = 'newsletter-plugin/campaigns/edit';
                 $event->rules['newsletter-plugin/subscribers'] = 'newsletter-plugin/subscribers/index';
                 $event->rules['newsletter-plugin/subscribers/new'] = 'newsletter-plugin/subscribers/edit';
                 $event->rules['newsletter-plugin/subscribers/import'] = 'newsletter-plugin/subscribers/import';

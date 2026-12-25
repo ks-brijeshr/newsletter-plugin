@@ -75,4 +75,14 @@
             errors: subscriber.getErrors('listIds'),
         }) }}
     {% endif %}
+
+    {% if subscriber.id %}
+        <hr>
+        {{ forms.copytextField({
+            label: 'Unsubscribe link'|t('newsletter-plugin'),
+            instructions: 'This person’s own link to stop getting campaigns. Don’t give it to anyone else.'|t('newsletter-plugin'),
+            id: 'unsubscribeUrl',
+            value: subscriber.unsubscribeUrl,
+        }) }}
+    {% endif %}
 {% endblock %}

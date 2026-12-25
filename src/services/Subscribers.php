@@ -57,6 +57,12 @@ class Subscribers extends Component
         return $this->findSubscriber(['email' => mb_strtolower(trim($email))]);
     }
 
+    /** Like getSubscriberById(), but finds the person by the UID in their unsubscribe link. */
+    public function getSubscriberByUid(string $uid): ?Subscriber
+    {
+        return $this->findSubscriber(['uid' => $uid]);
+    }
+
     /**
      * Saves a new or existing subscriber, and their lists if $subscriber->listIds is set.
      *
@@ -103,6 +109,7 @@ class Subscribers extends Component
         }
 
         $subscriber->id = $record->id;
+        $subscriber->uid = $record->uid;
 
         return true;
     }
@@ -166,6 +173,23 @@ class Subscribers extends Component
         return true;
     }
 
+    /**
+     * Stops all campaigns for someone. They stay on their lists.
+     *
+     * This doesn't use saveSubscriber(), so no validation rule can ever keep someone
+     * from unsubscribing.
+     */
+    public function unsubscribe(int $id): void
+    {
+        Db::update(Table::SUBSCRIBERS, ['status' => Subscriber::STATUS_UNSUBSCRIBED], [
+            'and',
+            ['id' => $id],
+            // Someone an admin blocked stays blocked. If they became unsubscribed, the
+            // subscribe form would let them in again.
+            ['not', ['status' => Subscriber::STATUS_SUPPRESSED]],
+        ]);
+    }
+
     /** Returns false if there was nothing to delete. */
     public function deleteSubscriberById(int $id): bool
     {
@@ -211,7 +235,7 @@ class Subscribers extends Component
     private function createQuery(): Query
     {
         return (new Query())
-            ->select(['id', 'email', 'firstName', 'lastName', 'phone', 'status', 'dateCreated'])
+            ->select(['id', 'uid', 'email', 'firstName', 'lastName', 'phone', 'status', 'dateCreated'])
             ->from(Table::SUBSCRIBERS);
     }
 }

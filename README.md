@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers, lists, the subscribe form, CSV import and export, and the PayPal payment work now. The unsubscribe link comes next.
+> **In progress:** features are being added one at a time. Subscribers, lists, the subscribe form, the unsubscribe link, CSV import and export, and the PayPal payment work now. Campaigns can't be sent yet.
 
 ## Lite and Pro
 
@@ -70,7 +70,13 @@ Every list has its own subscribe form. Open the list and choose one:
 
 Visitors enter their email and, if they like, their name. Someone who unsubscribed can subscribe again with the form.
 
-### 4. Import subscribers from a CSV file (Pro)
+### 4. Let people unsubscribe
+
+Every subscriber has their own unsubscribe link. You find it at the bottom of the subscriber's page. It opens a page with a button, and one click on it stops all your newsletters for that person. They stay on their lists, but with the status **Unsubscribed**.
+
+Unsubscribing always works, in Lite and in Pro.
+
+### 5. Import subscribers from a CSV file (Pro)
 
 Go to **Subscribers → Import CSV**. The first row of the file must have the column names:
 
@@ -85,7 +91,7 @@ Go to **Subscribers → Import CSV**. The first row of the file must have the co
 - A row with a problem is shown with its row number, and the other rows are still imported.
 - A file can have up to 2,000 rows and must be saved as UTF-8. In Excel, choose **CSV UTF-8**.
 
-### 5. Export subscribers to a CSV file (Pro)
+### 6. Export subscribers to a CSV file (Pro)
 
 Go to **Subscribers → Export CSV**. The file has all your subscribers with their status and lists.
 

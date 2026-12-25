@@ -36,6 +36,7 @@ class Install extends Migration
         $this->createTable(Table::LISTS, [
             'id' => $this->primaryKey(),
             'name' => $this->string()->notNull(),
+            'doubleOptIn' => $this->boolean()->notNull()->defaultValue(false),
             'dateCreated' => $this->dateTime()->notNull(),
             'dateUpdated' => $this->dateTime()->notNull(),
             'uid' => $this->uid(),

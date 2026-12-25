@@ -18,6 +18,9 @@ class SubscriberList extends Model
     public ?int $id = null;
     public ?string $name = null;
 
+    /** Whether people who fill in this list's subscribe form must confirm their email. */
+    public bool $doubleOptIn = false;
+
     /** Everyone on the list, whatever their status. */
     public int $subscriberCount = 0;
 

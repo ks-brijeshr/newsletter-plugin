@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers, lists, the subscribe form, the unsubscribe link, CSV import and export, and the PayPal payment work now. Campaigns can't be sent yet.
+> **In progress:** features are being added one at a time. Subscribers, lists, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. Campaigns can't be sent yet.
 
 ## Lite and Pro
 
@@ -13,7 +13,7 @@ This is a practice plugin for local sites. It is not on the Craft Plugin Store, 
 | Subscribers | Add, edit, delete, status | CSV import and export |
 | Lists | Up to 3 | Unlimited |
 | Campaigns | HTML, preview, test email, merge tags, send now | Send to a segment |
-| Forms | Subscribe form, unsubscribe link | Same as Lite |
+| Forms | Subscribe form, double opt-in, unsubscribe link | Same as Lite |
 | Reports | Sent, failed, unsubscribed | Date filter, export |
 
 Pro includes everything in Lite. Upgrading keeps all your data.
@@ -70,6 +70,14 @@ Every list has its own subscribe form. Open the list and choose one:
 
 Visitors enter their email and, if they like, their name. Someone who unsubscribed can subscribe again with the form.
 
+**Double opt-in** makes sure that an email really belongs to the person who typed it. Turn it on in the list:
+
+1. The visitor fills in the form and gets the status **Pending**.
+2. They get an email with a link to confirm. It is sent with your site's own settings under **Settings → Email**.
+3. They open the link and click **Confirm**. Now their status is **Subscribed**.
+
+People you add yourself or import don't get this email. With Craft Pro, you can change its text under **Utilities → System Messages**.
+
 ### 4. Let people unsubscribe
 
 Every subscriber has their own unsubscribe link. You find it at the bottom of the subscriber's page. It opens a page with a button, and one click on it stops all your newsletters for that person. They stay on their lists, but with the status **Unsubscribed**.
@@ -84,7 +92,7 @@ Go to **Subscribers → Import CSV**. The first row of the file must have the co
 | --- | --- | --- |
 | Email | Yes | |
 | First name, Last name, Phone | No | |
-| Status | No | `subscribed`, `unsubscribed`, `bounced` or `suppressed`. Empty means subscribed |
+| Status | No | `subscribed`, `pending`, `unsubscribed`, `bounced` or `suppressed`. Empty means subscribed |
 
 - The order of the columns doesn't matter, and other columns are ignored. Choose the lists on the import page.
 - People who are already subscribers are skipped, unless you turn on **Update existing subscribers**. Even then, someone who unsubscribed is never subscribed again.

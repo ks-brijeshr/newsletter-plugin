@@ -66,21 +66,36 @@ class ListsController extends BaseCpController
     {
         $list ??= $listId ? $this->findList($listId) : $this->newList();
 
+        $features = Plugin::getInstance()->getFeatures();
+
         return $this->renderTemplate('newsletter-plugin/lists/_edit', [
             'list' => $list,
-            'hasForm' => $list->id !== null && Plugin::getInstance()->getFeatures()->isEnabled(Feature::FORMS),
+            'hasForm' => $list->id !== null && $features->isEnabled(Feature::FORMS),
+            'canTurnOnDoubleOptIn' => $features->isEnabled(Feature::DOUBLE_OPT_IN),
         ]);
     }
 
+    /** @throws ForbiddenHttpException if the edition doesn't include double opt-in */
     public function actionSave(): ?Response
     {
         $this->requirePostRequest();
 
+        $plugin = Plugin::getInstance();
         $listId = $this->request->getBodyParam('listId');
         $list = $listId ? $this->findList((int)$listId) : $this->newList();
         $list->name = $this->request->getBodyParam('name');
 
-        if (!Plugin::getInstance()->getLists()->saveList($list)) {
+        // Without the switch in the form, the list keeps its setting.
+        $doubleOptIn = (bool)$this->request->getBodyParam('doubleOptIn', $list->doubleOptIn);
+
+        // Only turning it on is blocked. A list that already uses it keeps asking people to confirm.
+        if ($doubleOptIn && !$list->doubleOptIn) {
+            $plugin->getFeatures()->requireEnabled(Feature::DOUBLE_OPT_IN);
+        }
+
+        $list->doubleOptIn = $doubleOptIn;
+
+        if (!$plugin->getLists()->saveList($list)) {
             return $this->asModelFailure(
                 $list,
                 Craft::t('newsletter-plugin', 'Couldn’t save list.'),

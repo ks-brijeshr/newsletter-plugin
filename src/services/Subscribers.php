@@ -8,6 +8,7 @@ use craft\helpers\Db;
 use local\newsletterplugin\db\Table;
 use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\models\Subscriber;
+use local\newsletterplugin\models\SubscriberList;
 use local\newsletterplugin\Plugin;
 use local\newsletterplugin\records\SubscriberRecord;
 use yii\base\Component;
@@ -151,43 +152,50 @@ class Subscribers extends Component
      * someone else's email into the form.
      *
      * @param Subscriber $new What was typed into the form
-     * @return bool false if the details aren't valid. The reasons are in $new->getErrors().
+     * @return bool false if it didn't work. The reasons are in $new->getErrors().
      */
-    public function subscribe(Subscriber $new, int $listId): bool
+    public function subscribe(Subscriber $new, SubscriberList $list): bool
     {
+        $new->status = $list->doubleOptIn ? Subscriber::STATUS_PENDING : Subscriber::STATUS_SUBSCRIBED;
         $subscriber = $this->findOrCreate($new);
 
         if ($subscriber === null) {
             return false;
         }
 
-        // Unlike addToList(), here the person asks for the emails, so they get them again.
-        // Bounced and suppressed people stay as they are.
-        if ($subscriber->status === Subscriber::STATUS_UNSUBSCRIBED) {
-            $subscriber->status = Subscriber::STATUS_SUBSCRIBED;
-            $this->saveSubscriber($subscriber);
+        $plugin = Plugin::getInstance();
+        $plugin->getLists()->addSubscriberToList($subscriber->id, $list->id);
+
+        // Subscribed people have nothing to confirm. Bounced and suppressed people stay as they are.
+        if (!in_array($subscriber->status, [Subscriber::STATUS_PENDING, Subscriber::STATUS_UNSUBSCRIBED], true)) {
+            return true;
         }
 
-        Plugin::getInstance()->getLists()->addSubscriberToList($subscriber->id, $listId);
+        if (!$list->doubleOptIn) {
+            // Unlike addToList(), here the person asks for the emails, so they get them again.
+            $this->confirm($subscriber->id);
+            return true;
+        }
+
+        // The status changes only when they confirm. Someone else may have typed their email.
+        if (!$plugin->getEmails()->sendConfirmation($subscriber)) {
+            $new->addError('email', Craft::t('newsletter-plugin', 'We couldn’t send you the email to confirm your address. Please try again later.'));
+            return false;
+        }
 
         return true;
     }
 
-    /**
-     * Stops all campaigns for someone. They stay on their lists.
-     *
-     * This doesn't use saveSubscriber(), so no validation rule can ever keep someone
-     * from unsubscribing.
-     */
+    /** Subscribes someone who asked for it, such as with the link in the confirmation email. */
+    public function confirm(int $id): void
+    {
+        $this->updateStatus($id, Subscriber::STATUS_SUBSCRIBED);
+    }
+
+    /** Stops all campaigns for someone. They stay on their lists. */
     public function unsubscribe(int $id): void
     {
-        Db::update(Table::SUBSCRIBERS, ['status' => Subscriber::STATUS_UNSUBSCRIBED], [
-            'and',
-            ['id' => $id],
-            // Someone an admin blocked stays blocked. If they became unsubscribed, the
-            // subscribe form would let them in again.
-            ['not', ['status' => Subscriber::STATUS_SUPPRESSED]],
-        ]);
+        $this->updateStatus($id, Subscriber::STATUS_UNSUBSCRIBED);
     }
 
     /** Returns false if there was nothing to delete. */
@@ -216,6 +224,22 @@ class Subscribers extends Component
 
         // Another request may have created the same person at the same moment.
         return $this->getSubscriberByEmail($email);
+    }
+
+    /**
+     * Changes the status because the person asked for it.
+     *
+     * This doesn't use saveSubscriber(), so no validation rule can ever keep someone
+     * from unsubscribing.
+     */
+    private function updateStatus(int $id, string $status): void
+    {
+        Db::update(Table::SUBSCRIBERS, ['status' => $status], [
+            'and',
+            ['id' => $id],
+            // Only an admin can unblock someone an admin blocked.
+            ['not', ['status' => Subscriber::STATUS_SUPPRESSED]],
+        ]);
     }
 
     private function findSubscriber(array $condition): ?Subscriber

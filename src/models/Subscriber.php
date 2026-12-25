@@ -19,6 +19,9 @@ class Subscriber extends Model
     /** Gets campaigns. */
     public const STATUS_SUBSCRIBED = 'subscribed';
 
+    /** Filled in a subscribe form with double opt-in, but didn't confirm their email yet. */
+    public const STATUS_PENDING = 'pending';
+
     /** Asked to stop getting emails. */
     public const STATUS_UNSUBSCRIBED = 'unsubscribed';
 
@@ -31,6 +34,7 @@ class Subscriber extends Model
     /** Every status, with the name shown in the control panel. */
     public const STATUSES = [
         self::STATUS_SUBSCRIBED => 'Subscribed',
+        self::STATUS_PENDING => 'Pending',
         self::STATUS_UNSUBSCRIBED => 'Unsubscribed',
         self::STATUS_BOUNCED => 'Bounced',
         self::STATUS_SUPPRESSED => 'Suppressed',
@@ -38,7 +42,7 @@ class Subscriber extends Model
 
     public ?int $id = null;
 
-    /** Random, so nobody can guess it. It is the secret part of the unsubscribe link. */
+    /** Random, so nobody can guess it. It is the secret part of this person's links. */
     public ?string $uid = null;
 
     public ?string $email = null;
@@ -57,6 +61,16 @@ class Subscriber extends Model
     public ?array $listIds = null;
 
     /**
+     * This person's own link to confirm their email. Only for a saved subscriber.
+     *
+     * Send it only to that email. Opening it is the proof that the address is theirs.
+     */
+    public function getConfirmUrl(): string
+    {
+        return UrlHelper::siteUrl("newsletter/confirm/$this->uid");
+    }
+
+    /**
      * This person's own link to stop getting campaigns. Only for a saved subscriber.
      *
      * Everyone who has the link can use it, so show it only to this person and to admins.
@@ -64,6 +78,12 @@ class Subscriber extends Model
     public function getUnsubscribeUrl(): string
     {
         return UrlHelper::siteUrl("newsletter/unsubscribe/$this->uid");
+    }
+
+    /** False if the person is already subscribed or an admin blocked them. */
+    public function canConfirm(): bool
+    {
+        return !in_array($this->status, [self::STATUS_SUBSCRIBED, self::STATUS_SUPPRESSED], true);
     }
 
     /** False if the person already unsubscribed or an admin blocked them. */

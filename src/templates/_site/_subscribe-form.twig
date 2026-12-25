@@ -7,11 +7,19 @@
  # Craft then uses the copy.
  #}
 {% set newsletter = plugin('newsletter-plugin') %}
+{% set list = newsletter.lists.getListByUid(listUid) %}
 
 {# Shows nothing if the list was deleted or the edition has no forms. #}
-{% if newsletter.features.isEnabled('forms') and newsletter.lists.getListByUid(listUid) %}
+{% if list and newsletter.features.isEnabled('forms') %}
     {% if craft.app.session.getFlash('newsletter-plugin-subscribed') == listUid %}
-        <p class="newsletter-thanks" role="status">{{ 'Thank you for subscribing.'|t('newsletter-plugin') }}</p>
+        <p class="newsletter-thanks" role="status">
+            {% if list.doubleOptIn %}
+                {# People who are already subscribed get no email, but they see this too. Otherwise anyone could find out who is subscribed. #}
+                {{ 'Thank you. If you aren’t subscribed yet, check your inbox. We sent you a link to confirm your email.'|t('newsletter-plugin') }}
+            {% else %}
+                {{ 'Thank you for subscribing.'|t('newsletter-plugin') }}
+            {% endif %}
+        </p>
     {% else %}
         {# Set by SubscribeController when the details weren't valid. #}
         {% set subscriber = newsletterSubscriber ?? null %}

@@ -4,11 +4,14 @@ namespace local\newsletterplugin;
 
 use Craft;
 use craft\base\Plugin as BasePlugin;
+use craft\events\RegisterEmailMessagesEvent;
 use craft\events\RegisterTemplateRootsEvent;
 use craft\events\RegisterUrlRulesEvent;
+use craft\services\SystemMessages;
 use craft\web\UrlManager;
 use craft\web\View;
 use local\newsletterplugin\editions\Feature;
+use local\newsletterplugin\services\Emails;
 use local\newsletterplugin\services\Features;
 use local\newsletterplugin\services\Lists;
 use local\newsletterplugin\services\Payments;
@@ -23,6 +26,7 @@ use yii\base\Event;
  * Craft creates one instance of this class on every request and calls init().
  * This class only connects the parts together; the real work is in the services.
  *
+ * @property-read Emails $emails
  * @property-read Features $features
  * @property-read Lists $lists
  * @property-read Payments $payments
@@ -36,7 +40,7 @@ class Plugin extends BasePlugin
     public const EDITION_PRO = 'pro';
 
     /** Version of the plugin's database tables. Raise it with every new migration. */
-    public string $schemaVersion = '1.4.0';
+    public string $schemaVersion = '1.5.0';
 
     /** Adds the plugin to the control panel's main menu. */
     public bool $hasCpSection = true;
@@ -63,6 +67,7 @@ class Plugin extends BasePlugin
     {
         return [
             'components' => [
+                'emails' => Emails::class,
                 'features' => Features::class,
                 'lists' => Lists::class,
                 'payments' => Payments::class,
@@ -79,6 +84,12 @@ class Plugin extends BasePlugin
 
         $this->registerCpRoutes();
         $this->registerSitePages();
+        $this->registerSystemMessages();
+    }
+
+    public function getEmails(): Emails
+    {
+        return $this->get('emails');
     }
 
     public function getFeatures(): Features
@@ -168,7 +179,8 @@ class Plugin extends BasePlugin
             UrlManager::EVENT_REGISTER_SITE_URL_RULES,
             function(RegisterUrlRulesEvent $event) {
                 $event->rules['newsletter/subscribe/<listUid:{uid}>'] = ['template' => 'newsletter-plugin/_subscribe-page'];
-                // See Subscriber::getUnsubscribeUrl().
+                // The links in emails. See Subscriber::getConfirmUrl() and getUnsubscribeUrl().
+                $event->rules['newsletter/confirm/<subscriberUid:{uid}>'] = ['template' => 'newsletter-plugin/_confirm-page'];
                 $event->rules['newsletter/unsubscribe/<subscriberUid:{uid}>'] = ['template' => 'newsletter-plugin/_unsubscribe-page'];
             }
         );
@@ -179,6 +191,18 @@ class Plugin extends BasePlugin
             View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS,
             function(RegisterTemplateRootsEvent $event) {
                 $event->roots['newsletter-plugin'] = $this->getBasePath() . '/templates/_site';
+            }
+        );
+    }
+
+    /** Adds the plugin's emails to Craft's own, under Utilities → System Messages. */
+    private function registerSystemMessages(): void
+    {
+        Event::on(
+            SystemMessages::class,
+            SystemMessages::EVENT_REGISTER_MESSAGES,
+            function(RegisterEmailMessagesEvent $event) {
+                array_push($event->messages, ...$this->getEmails()->getSystemMessages());
             }
         );
     }

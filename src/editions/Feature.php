@@ -19,6 +19,7 @@ final class Feature
     public const CAMPAIGNS = 'campaigns';
     public const MERGE_TAGS = 'mergeTags';
     public const FORMS = 'forms';
+    public const DOUBLE_OPT_IN = 'doubleOptIn';
     public const REPORTS = 'reports';
     public const CSV_IMPORT = 'csvImport';
     public const CSV_EXPORT = 'csvExport';
@@ -33,6 +34,7 @@ final class Feature
         self::CAMPAIGNS => 'Campaigns',
         self::MERGE_TAGS => 'Merge tags',
         self::FORMS => 'Subscribe forms',
+        self::DOUBLE_OPT_IN => 'Double opt-in',
         self::REPORTS => 'Campaign reports',
         self::CSV_IMPORT => 'CSV import',
         self::CSV_EXPORT => 'CSV export',

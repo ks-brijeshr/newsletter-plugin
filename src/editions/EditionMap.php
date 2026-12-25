@@ -25,6 +25,7 @@ final class EditionMap
         Feature::CAMPAIGNS => Plugin::EDITION_LITE,
         Feature::MERGE_TAGS => Plugin::EDITION_LITE,
         Feature::FORMS => Plugin::EDITION_LITE,
+        Feature::DOUBLE_OPT_IN => Plugin::EDITION_LITE,
         Feature::REPORTS => Plugin::EDITION_LITE,
 
         // Paid

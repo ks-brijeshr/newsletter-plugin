@@ -22,6 +22,7 @@ class SubscriberList extends Model
     public int $subscriberCount = 0;
 
     public ?DateTime $dateCreated = null;
+    public ?string $uid = null;
 
     public function attributeLabels(): array
     {

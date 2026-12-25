@@ -4,8 +4,10 @@ namespace local\newsletterplugin;
 
 use Craft;
 use craft\base\Plugin as BasePlugin;
+use craft\events\RegisterTemplateRootsEvent;
 use craft\events\RegisterUrlRulesEvent;
 use craft\web\UrlManager;
+use craft\web\View;
 use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\services\Features;
 use local\newsletterplugin\services\Lists;
@@ -76,6 +78,7 @@ class Plugin extends BasePlugin
         parent::init();
 
         $this->registerCpRoutes();
+        $this->registerSitePages();
     }
 
     public function getFeatures(): Features
@@ -153,6 +156,27 @@ class Plugin extends BasePlugin
                 $event->rules['newsletter-plugin/lists'] = 'newsletter-plugin/lists/index';
                 $event->rules['newsletter-plugin/lists/new'] = 'newsletter-plugin/lists/edit';
                 $event->rules['newsletter-plugin/lists/<listId:\d+>'] = 'newsletter-plugin/lists/edit';
+            }
+        );
+    }
+
+    /** Connects the plugin's pages and templates to the website. */
+    private function registerSitePages(): void
+    {
+        Event::on(
+            UrlManager::class,
+            UrlManager::EVENT_REGISTER_SITE_URL_RULES,
+            function(RegisterUrlRulesEvent $event) {
+                $event->rules['newsletter/subscribe/<listUid:{uid}>'] = ['template' => 'newsletter-plugin/_subscribe-page'];
+            }
+        );
+
+        // Lets the website include the plugin's _site templates, and only those.
+        Event::on(
+            View::class,
+            View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS,
+            function(RegisterTemplateRootsEvent $event) {
+                $event->roots['newsletter-plugin'] = $this->getBasePath() . '/templates/_site';
             }
         );
     }

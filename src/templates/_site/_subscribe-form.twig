@@ -1,0 +1,53 @@
+{#
+ # The subscribe form of one list, for any page of the website:
+ #
+ #     {% include 'newsletter-plugin/_subscribe-form' with { listUid: '…' } %}
+ #
+ # To change the HTML, copy this file to templates/newsletter-plugin/ in the project.
+ # Craft then uses the copy.
+ #}
+{% set newsletter = plugin('newsletter-plugin') %}
+
+{# Shows nothing if the list was deleted or the edition has no forms. #}
+{% if newsletter.features.isEnabled('forms') and newsletter.lists.getListByUid(listUid) %}
+    {% if craft.app.session.getFlash('newsletter-plugin-subscribed') == listUid %}
+        <p class="newsletter-thanks" role="status">{{ 'Thank you for subscribing.'|t('newsletter-plugin') }}</p>
+    {% else %}
+        {# Set by SubscribeController when the details weren't valid. #}
+        {% set subscriber = newsletterSubscriber ?? null %}
+
+        <form class="newsletter-form" method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('newsletter-plugin/subscribe') }}
+            {{ hiddenInput('listUid', listUid) }}
+
+            {% if subscriber and subscriber.hasErrors() %}
+                <ul class="newsletter-errors" role="alert">
+                    {% for error in subscriber.getErrorSummary(true) %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <label>
+                {{ 'Email'|t('newsletter-plugin') }}
+                <input type="email" name="email" value="{{ subscriber.email ?? '' }}" autocomplete="email" maxlength="255" required>
+            </label>
+            <label>
+                {{ 'First name'|t('newsletter-plugin') }}
+                <input type="text" name="firstName" value="{{ subscriber.firstName ?? '' }}" autocomplete="given-name" maxlength="255">
+            </label>
+            <label>
+                {{ 'Last name'|t('newsletter-plugin') }}
+                <input type="text" name="lastName" value="{{ subscriber.lastName ?? '' }}" autocomplete="family-name" maxlength="255">
+            </label>
+
+            {# A trap for bots. People and screen readers don't notice it, but a bot fills it in. #}
+            <div style="position: absolute; left: -9999px;" aria-hidden="true">
+                <input type="text" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <button type="submit">{{ 'Subscribe'|t('newsletter-plugin') }}</button>
+        </form>
+    {% endif %}
+{% endif %}

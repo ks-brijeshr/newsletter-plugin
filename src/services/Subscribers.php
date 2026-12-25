@@ -17,7 +17,7 @@ use yii\web\ForbiddenHttpException;
 
 /**
  * Reads and writes subscribers. All database code for them is here, so the control
- * panel and other code now, and the subscribe form and CSV import later, share the same rules.
+ * panel, the subscribe form, the CSV import and other code all share the same rules.
  */
 class Subscribers extends Component
 {
@@ -129,10 +129,41 @@ class Subscribers extends Component
         $list = $plugin->getLists()->getListByName($listName)
             ?? throw new InvalidArgumentException("No list exists with the name “{$listName}”.");
 
-        $subscriber = $this->getSubscriberByEmail($email) ?? $this->createSubscriber($email);
+        $new = new Subscriber(['email' => $email]);
+        $subscriber = $this->findOrCreate($new)
+            ?? throw new InvalidArgumentException("Couldn’t add “{$email}”. " . implode(' ', $new->getErrorSummary(true)));
 
         // Only the list is added. Someone who unsubscribed stays unsubscribed.
         $plugin->getLists()->addSubscriberToList($subscriber->id, $list->id);
+    }
+
+    /**
+     * Puts someone on a list who filled in the subscribe form.
+     *
+     * The name of an existing subscriber isn't changed, because anyone can type
+     * someone else's email into the form.
+     *
+     * @param Subscriber $new What was typed into the form
+     * @return bool false if the details aren't valid. The reasons are in $new->getErrors().
+     */
+    public function subscribe(Subscriber $new, int $listId): bool
+    {
+        $subscriber = $this->findOrCreate($new);
+
+        if ($subscriber === null) {
+            return false;
+        }
+
+        // Unlike addToList(), here the person asks for the emails, so they get them again.
+        // Bounced and suppressed people stay as they are.
+        if ($subscriber->status === Subscriber::STATUS_UNSUBSCRIBED) {
+            $subscriber->status = Subscriber::STATUS_SUBSCRIBED;
+            $this->saveSubscriber($subscriber);
+        }
+
+        Plugin::getInstance()->getLists()->addSubscriberToList($subscriber->id, $listId);
+
+        return true;
     }
 
     /** Returns false if there was nothing to delete. */
@@ -142,23 +173,25 @@ class Subscribers extends Component
     }
 
     /**
-     * Creates a subscriber from only an email.
+     * Finds the subscriber with this email, or saves the given one if the email is new.
      *
-     * Another request can create the same person at the same moment. Then this
-     * one can't be saved, and the subscriber that already exists is returned.
-     *
-     * @throws InvalidArgumentException if the email isn't valid
+     * @return Subscriber|null null if the details aren't valid. The reasons are in $new->getErrors().
      */
-    private function createSubscriber(string $email): Subscriber
+    private function findOrCreate(Subscriber $new): ?Subscriber
     {
-        $subscriber = new Subscriber(['email' => $email]);
+        $email = $new->email ?? '';
+        $existing = $this->getSubscriberByEmail($email);
 
-        if ($this->saveSubscriber($subscriber)) {
-            return $subscriber;
+        if ($existing !== null) {
+            return $existing;
         }
 
-        return $this->getSubscriberByEmail($email)
-            ?? throw new InvalidArgumentException("Couldn’t add “{$email}”. " . implode(' ', $subscriber->getErrorSummary(true)));
+        if ($this->saveSubscriber($new)) {
+            return $new;
+        }
+
+        // Another request may have created the same person at the same moment.
+        return $this->getSubscriberByEmail($email);
     }
 
     private function findSubscriber(array $condition): ?Subscriber

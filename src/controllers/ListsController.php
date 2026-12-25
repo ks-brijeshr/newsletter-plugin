@@ -68,6 +68,7 @@ class ListsController extends BaseCpController
 
         return $this->renderTemplate('newsletter-plugin/lists/_edit', [
             'list' => $list,
+            'hasForm' => $list->id !== null && Plugin::getInstance()->getFeatures()->isEnabled(Feature::FORMS),
         ]);
     }
 

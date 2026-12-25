@@ -4,6 +4,7 @@ namespace local\newsletterplugin\models;
 
 use Craft;
 use craft\base\Model;
+use craft\validators\StringValidator;
 use craft\validators\UniqueValidator;
 use DateTime;
 use local\newsletterplugin\records\SubscriberListRecord;
@@ -39,7 +40,8 @@ class SubscriberList extends Model
         return [
             [['name'], 'trim'],
             [['name'], 'required'],
-            [['name'], 'string', 'max' => 255],
+            // Many MySQL databases can't store emoji. Without this, saving one ends in an error page.
+            [['name'], StringValidator::class, 'max' => 255, 'disallowMb4' => true],
             [
                 ['name'],
                 UniqueValidator::class,

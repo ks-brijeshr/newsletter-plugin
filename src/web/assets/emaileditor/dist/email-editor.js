@@ -168,6 +168,7 @@ find('[data-editor-done]').addEventListener('click', async () => {
 
     // The style sheet has only what can't be inside an element, such as the styles for phones.
     field.value = toDocument(editor.getHtml(), editor.Css.getRules().map((rule) => rule.toCSS()).join('\n').trim());
+    field.dispatchEvent(new Event('newsletter:design'));
     modal.hide();
     Craft.cp.displayNotice(Craft.t('newsletter-plugin', 'Save the campaign to keep your design.'));
 });

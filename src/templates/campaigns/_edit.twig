@@ -90,16 +90,31 @@
         {{- 'Drag & drop editor'|t('newsletter-plugin') -}}
     </button>
 
-    {{ forms.textareaField({
-        label: 'HTML'|t('newsletter-plugin'),
-        instructions: 'The code of the email. The drag & drop editor writes it for you, or write it yourself.'|t('newsletter-plugin'),
-        name: 'body',
+    {# html-field.js switches between the two views of the email, and fills the preview. #}
+    {% set htmlInput %}
+        <div id="newsletter-html-field">
+            <div class="btngroup">
+                <button type="button" class="btn active" data-view="preview" aria-pressed="true">{{ 'Preview'|t('newsletter-plugin') }}</button>
+                <button type="button" class="btn" data-view="code" aria-pressed="false">{{ 'Raw HTML'|t('newsletter-plugin') }}</button>
+            </div>
+            <p class="light" data-empty hidden>{{ 'The email is still empty. Build it with the drag & drop editor, or write it under Raw HTML.'|t('newsletter-plugin') }}</p>
+            {# "sandbox" stops scripts in the email from running. See _components/preview-modal. #}
+            <iframe sandbox title="{{ 'Preview'|t('newsletter-plugin') }}"></iframe>
+            {{ forms.textarea({
+                name: 'body',
+                id: 'body',
+                class: 'code',
+                value: campaign.body,
+                inputAttributes: { hidden: true },
+            }) }}
+        </div>
+    {% endset %}
+    {{ forms.field({
+        label: 'Content'|t('newsletter-plugin'),
+        instructions: 'The preview shows your own name in the merge tags. Everyone gets the email with their own.'|t('newsletter-plugin'),
         id: 'body',
-        class: 'code',
-        rows: 20,
-        value: campaign.body,
         errors: campaign.getErrors('body'),
-    }) }}
+    }, htmlInput) }}
 
     {% include 'newsletter-plugin/campaigns/_merge-tags' with { canUseMergeTags: canUseMergeTags } only %}
 

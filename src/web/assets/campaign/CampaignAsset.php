@@ -19,6 +19,8 @@ class CampaignAsset extends AssetBundle
 
     public $js = [
         'campaign.js',
+        // A module, so it can load format-html.js itself.
+        ['html-field.js', 'type' => 'module'],
     ];
 
     public $css = [

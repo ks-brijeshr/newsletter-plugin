@@ -25,3 +25,23 @@
 .newsletter-preview .footer {
     position: static;
 }
+
+/* The email or its code, in the campaign's form. */
+#newsletter-html-field iframe,
+#newsletter-html-field textarea {
+    border: 1px solid #cdd8e4;
+    border-radius: 3px;
+    box-sizing: border-box;
+    height: 600px;
+    margin-top: 10px;
+    width: 100%;
+}
+
+#newsletter-html-field iframe {
+    background: #fff;
+}
+
+/* Craft shows every text field as a block, also a hidden one. */
+#newsletter-html-field [hidden] {
+    display: none;
+}

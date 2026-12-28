@@ -74,7 +74,7 @@ class Campaign extends Model
         return [
             'name' => Craft::t('newsletter-plugin', 'Name'),
             'subject' => Craft::t('newsletter-plugin', 'Subject'),
-            'body' => Craft::t('newsletter-plugin', 'HTML'),
+            'body' => Craft::t('newsletter-plugin', 'Content'),
             'listId' => Craft::t('newsletter-plugin', 'List'),
         ];
     }

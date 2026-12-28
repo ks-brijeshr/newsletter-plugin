@@ -1,0 +1,151 @@
+{#
+ # The settings of the part that is selected in the email. settings.js fills them in.
+ #
+ # Attributes that settings.js reads:
+ #   data-for      The kinds of parts that have these settings.
+ #   data-in-block Also for every part that has a row of its own.
+ #   data-style    The style that a field changes, or two with a space between them.
+ #   data-unit     The unit of that style, such as px.
+ #   data-on-cell  Changes the box around the part, not the part itself.
+ #   data-field    A field that changes something else than a style.
+ #}
+{% macro setting(label, input) %}
+    <label class="newsletter-setting"><span>{{ label }}</span>{{ input|raw }}</label>
+{% endmacro %}
+
+{% macro number(label, style, unit, min, max, onCell = false) %}
+    {% set input %}
+        <span class="newsletter-number">
+            <input type="number" class="text" min="{{ min }}" max="{{ max }}" data-style="{{ style }}" data-unit="{{ unit }}"{{ onCell ? ' data-on-cell' }}> {{ unit }}
+        </span>
+    {% endset %}
+    {{ _self.setting(label, input) }}
+{% endmacro %}
+
+{% macro color(label, style, onCell = false) %}
+    {{ _self.setting(label, "<input type=\"color\" data-style=\"#{style}\"#{onCell ? ' data-on-cell'}>") }}
+{% endmacro %}
+
+{% macro select(label, options, attribute) %}
+    {% set input %}
+        <span class="select"><select {{ attribute|raw }}>
+            {% for option in options %}<option value="{{ option.value }}">{{ option.label }}</option>{% endfor %}
+        </select></span>
+    {% endset %}
+    {{ _self.setting(label, input) }}
+{% endmacro %}
+
+{# Buttons to choose one of a few options. #}
+{% macro choice(label, name, options, attribute) %}
+    <div class="newsletter-setting">
+        <span>{{ label }}</span>
+        <span class="newsletter-choice" role="radiogroup" aria-label="{{ label }}">
+            {% for option in options %}
+                <label title="{{ option.label }}">
+                    <input type="radio" name="newsletter-{{ name }}" value="{{ option.value }}" {{ attribute|raw }}>
+                    {% if option.icon is defined %}<svg viewBox="0 0 24 24"><path d="{{ option.icon }}"/></svg>{% else %}<span>{{ option.label }}</span>{% endif %}
+                </label>
+            {% endfor %}
+        </span>
+    </div>
+{% endmacro %}
+
+{% set aligns = [
+    { value: 'left', label: 'Left'|t('newsletter-plugin'), icon: 'M4 6h16M4 12h10M4 18h13' },
+    { value: 'center', label: 'Center'|t('newsletter-plugin'), icon: 'M4 6h16M7 12h10M5.5 18h13' },
+    { value: 'right', label: 'Right'|t('newsletter-plugin'), icon: 'M4 6h16M10 12h10M7 18h13' },
+] %}
+{# Only fonts that every computer has. Many mail programs don't load others. #}
+{% set fonts = [
+    { value: 'Arial, sans-serif', label: 'Arial' },
+    { value: '"Courier New", monospace', label: 'Courier New' },
+    { value: 'Georgia, serif', label: 'Georgia' },
+    { value: 'Tahoma, sans-serif', label: 'Tahoma' },
+    { value: '"Times New Roman", serif', label: 'Times New Roman' },
+    { value: '"Trebuchet MS", sans-serif', label: 'Trebuchet MS' },
+    { value: 'Verdana, sans-serif', label: 'Verdana' },
+] %}
+
+<div class="newsletter-settings-header">
+    <h2 data-settings-title></h2>
+    <button type="button" class="btn" data-command="tlb-clone">{{ 'Duplicate'|t('app') }}</button>
+    <button type="button" class="btn" data-command="tlb-delete">{{ 'Delete'|t('app') }}</button>
+    <button type="button" class="btn" data-settings-close title="{{ 'Show the blocks'|t('newsletter-plugin') }}" aria-label="{{ 'Show the blocks'|t('newsletter-plugin') }}">&times;</button>
+</div>
+
+<section data-for="image">
+    <h3>{{ 'Image'|t('newsletter-plugin') }}</h3>
+    <div class="newsletter-setting-buttons">
+        <button type="button" class="btn submit" data-image-upload>{{ 'Upload image'|t('newsletter-plugin') }}</button>
+        <button type="button" class="btn" data-image-choose>{{ 'Choose from assets'|t('newsletter-plugin') }}</button>
+        <input type="file" accept="image/gif,image/jpeg,image/png" data-image-file hidden>
+    </div>
+    <label class="newsletter-setting-wide">{{ 'Image URL'|t('newsletter-plugin') }}
+        <input type="url" class="text fullwidth" placeholder="https://" data-field="src">
+    </label>
+    {{ _self.setting('Width'|t('newsletter-plugin'), '<input type="range" min="20" max="600" data-style="width" data-unit="px">') }}
+    <label class="newsletter-setting-wide">{{ 'Alternate text'|t('newsletter-plugin') }}
+        <input type="text" class="text fullwidth" placeholder="{{ 'Says what the image shows'|t('newsletter-plugin') }}" data-field="alt">
+    </label>
+</section>
+
+<section data-for="image button link">
+    <h3>{{ 'Link'|t('newsletter-plugin') }}</h3>
+    {{ _self.select('Opens'|t('newsletter-plugin'), [
+        { value: '', label: 'Website'|t('newsletter-plugin') },
+        { value: '{{ unsubscribe_url }}', label: 'Unsubscribe page'|t('newsletter-plugin') },
+    ], 'data-field="linkType"') }}
+    <label class="newsletter-setting-wide">{{ 'URL'|t('newsletter-plugin') }}
+        <input type="text" class="text fullwidth" placeholder="https://www.example.com/" data-field="href">
+    </label>
+</section>
+
+<section data-for="button">
+    <h3>{{ 'Button'|t('newsletter-plugin') }}</h3>
+    {{ _self.color('Background color'|t('newsletter-plugin'), 'background-color') }}
+    {{ _self.number('Rounded corners'|t('newsletter-plugin'), 'border-radius', 'px', 0, 60) }}
+    {{ _self.number('Height'|t('newsletter-plugin'), 'padding-top padding-bottom', 'px', 0, 60) }}
+    {{ _self.number('Width'|t('newsletter-plugin'), 'padding-left padding-right', 'px', 0, 200) }}
+</section>
+
+<section data-for="heading text button link">
+    <h3>{{ 'Text'|t('newsletter-plugin') }}</h3>
+    <div data-for="heading">
+        {{ _self.choice('Heading type'|t('newsletter-plugin'), 'tag', [
+            { value: 'h1', label: 'H1' },
+            { value: 'h2', label: 'H2' },
+            { value: 'h3', label: 'H3' },
+            { value: 'h4', label: 'H4' },
+        ], 'data-field="tag"') }}
+    </div>
+    {{ _self.select('Font'|t('newsletter-plugin'), fonts, 'data-style="font-family"') }}
+    {{ _self.select('Font weight'|t('newsletter-plugin'), [
+        { value: '400', label: 'Regular'|t('newsletter-plugin') },
+        { value: '700', label: 'Bold'|t('newsletter-plugin') },
+    ], 'data-style="font-weight"') }}
+    {{ _self.number('Font size'|t('newsletter-plugin'), 'font-size', 'px', 8, 80) }}
+    {{ _self.color('Color'|t('newsletter-plugin'), 'color') }}
+    <div data-for="heading text">
+        {{ _self.choice('Text align'|t('newsletter-plugin'), 'text-align', aligns, 'data-style="text-align"') }}
+        {{ _self.number('Line height'|t('newsletter-plugin'), 'line-height', '%', 80, 300) }}
+        {{ _self.number('Letter spacing'|t('newsletter-plugin'), 'letter-spacing', 'px', -5, 20) }}
+    </div>
+</section>
+
+<section data-for="divider">
+    <h3>{{ 'Divider'|t('newsletter-plugin') }}</h3>
+    {{ _self.color('Color'|t('newsletter-plugin'), 'background-color') }}
+    {{ _self.number('Thickness'|t('newsletter-plugin'), 'height line-height', 'px', 1, 20) }}
+</section>
+
+<section data-for="cell" data-in-block>
+    <h3>{{ 'Section'|t('newsletter-plugin') }}</h3>
+    <div data-for="cell image button">
+        {{ _self.choice('Align'|t('newsletter-plugin'), 'cell-align', aligns, 'data-style="text-align" data-on-cell') }}
+    </div>
+    {{ _self.color('Background color'|t('newsletter-plugin'), 'background-color', true) }}
+    {{ _self.number('Space at the top'|t('newsletter-plugin'), 'padding-top', 'px', 0, 100, true) }}
+    {{ _self.number('Space at the bottom'|t('newsletter-plugin'), 'padding-bottom', 'px', 0, 100, true) }}
+    {{ _self.number('Space on the left'|t('newsletter-plugin'), 'padding-left', 'px', 0, 100, true) }}
+    {{ _self.number('Space on the right'|t('newsletter-plugin'), 'padding-right', 'px', 0, 100, true) }}
+</section>

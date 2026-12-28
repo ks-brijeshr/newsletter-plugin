@@ -1,0 +1,18 @@
+{# The plugin's settings, under Settings → Plugins. Craft adds the form and the Save button. #}
+{% import '_includes/forms' as forms %}
+
+{% set options = [{ label: 'None'|t('newsletter-plugin'), value: '' }] %}
+{% for volume in volumes %}
+    {% set options = options|merge([{ label: volume.name, value: volume.uid }]) %}
+{% endfor %}
+
+{{ forms.selectField({
+    label: 'Volume for campaign images'|t('newsletter-plugin'),
+    instructions: 'Images that you upload in the drag & drop editor are saved here. Only volumes with public URLs are shown, because people must be able to load the images in their email.'|t('newsletter-plugin'),
+    tip: canUseEditor ? null : 'The drag & drop editor is a Pro feature.'|t('newsletter-plugin'),
+    name: 'imageVolumeUid',
+    id: 'imageVolumeUid',
+    value: settings.imageVolumeUid,
+    options: options,
+    disabled: not canUseEditor,
+}) }}

@@ -79,6 +79,9 @@ class CampaignsController extends BaseCpController
             'lists' => $this->getListsForField(),
             'subscribedCounts' => $plugin->getLists()->getSubscribedCounts(),
             'canUseMergeTags' => $plugin->getFeatures()->isEnabled(Feature::MERGE_TAGS),
+            // The editor works in the browser. Its only request, the image upload, checks the edition itself.
+            'canUseEditor' => $plugin->getFeatures()->isEnabled(Feature::EMAIL_EDITOR),
+            'canUploadImages' => $plugin->getImages()->getUploadVolume() !== null,
         ]);
     }
 

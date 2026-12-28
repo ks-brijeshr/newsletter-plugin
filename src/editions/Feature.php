@@ -17,6 +17,7 @@ final class Feature
     public const SUBSCRIBERS = 'subscribers';
     public const LISTS = 'lists';
     public const CAMPAIGNS = 'campaigns';
+    public const EMAIL_EDITOR = 'emailEditor';
     public const MERGE_TAGS = 'mergeTags';
     public const FORMS = 'forms';
     public const DOUBLE_OPT_IN = 'doubleOptIn';
@@ -32,6 +33,7 @@ final class Feature
         self::SUBSCRIBERS => 'Subscribers',
         self::LISTS => 'Lists',
         self::CAMPAIGNS => 'Campaigns',
+        self::EMAIL_EDITOR => 'Drag & drop editor',
         self::MERGE_TAGS => 'Merge tags',
         self::FORMS => 'Subscribe forms',
         self::DOUBLE_OPT_IN => 'Double opt-in',

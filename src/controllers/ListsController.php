@@ -47,9 +47,11 @@ class ListsController extends BaseCpController
     public function actionTableData(): Response
     {
         $service = Plugin::getInstance()->getLists();
+        // A campaign's list menu shows these same numbers.
+        $subscribedCounts = $service->getSubscribedCounts();
 
         return $this->asTableData($service->getTotalLists(), fn(int $offset, int $limit) => array_map(
-            fn(SubscriberList $list) => $this->createTableRow($list),
+            fn(SubscriberList $list) => $this->createTableRow($list, $subscribedCounts[$list->id] ?? 0),
             $service->getLists($offset, $limit),
         ));
     }
@@ -145,7 +147,7 @@ class ListsController extends BaseCpController
     }
 
     /** Craft's table escapes "title" itself, and the other columns hold no text typed by a user. */
-    private function createTableRow(SubscriberList $list): array
+    private function createTableRow(SubscriberList $list, int $subscribedCount): array
     {
         $formatter = Craft::$app->getFormatter();
 
@@ -153,6 +155,7 @@ class ListsController extends BaseCpController
             'id' => $list->id,
             'title' => $list->name,
             'url' => UrlHelper::cpUrl("newsletter-plugin/lists/$list->id"),
+            'subscribedCount' => $formatter->asInteger($subscribedCount),
             'subscriberCount' => $formatter->asInteger($list->subscriberCount),
             'dateAdded' => $formatter->asDate($list->dateCreated, Locale::LENGTH_SHORT),
         ];

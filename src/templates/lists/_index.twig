@@ -12,7 +12,8 @@
     'lists',
     'Name',
     'No lists yet.',
-    'Subscribers',
+    'Subscribed',
+    'Total',
 ]) %}
 
 {% block actionButton %}
@@ -38,7 +39,8 @@
         container: '#newsletter-lists',
         columns: [
             { name: '__slot:title', title: Craft.t('newsletter-plugin', 'Name') },
-            { name: 'subscriberCount', title: Craft.t('newsletter-plugin', 'Subscribers') },
+            { name: 'subscribedCount', title: Craft.t('newsletter-plugin', 'Subscribed') },
+            { name: 'subscriberCount', title: Craft.t('newsletter-plugin', 'Total') },
             { name: 'dateAdded', title: Craft.t('newsletter-plugin', 'Added') },
         ],
         tableDataEndpoint: 'newsletter-plugin/lists/table-data',

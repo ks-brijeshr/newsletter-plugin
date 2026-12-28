@@ -59,7 +59,7 @@ Go to **Lists → New list** and give it a name, such as "Customers".
 
 ### 2. Add subscribers
 
-Go to **Subscribers → New subscriber**, enter the email, and choose the lists. The status says who gets your emails: only **Subscribed** people do.
+Go to **Subscribers → New subscriber**, enter the email, and choose the lists. The status says who gets your emails: only **Subscribed** people do. On the **Lists** page, **Subscribed** counts these people and **Total** counts everyone on the list.
 
 ### 3. Let visitors subscribe on your website
 

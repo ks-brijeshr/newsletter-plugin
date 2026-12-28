@@ -1,4 +1,7 @@
-{# Explains the merge tags under the HTML field. MergeTags::getValues() has the list. #}
+{#
+ # Explains the merge tags under the HTML field. MergeTags::getValues() has the list.
+ # The drag & drop editor reads the tags for its menu from this table.
+ #}
 {% set tags = [
     { code: '{{ unsubscribe_url }}', text: 'The person’s own link to unsubscribe'|t('newsletter-plugin') },
 ] %}
@@ -10,7 +13,7 @@
     ]|merge(tags) %}
 {% endif %}
 
-<table class="data">
+<table id="newsletter-merge-tags" class="data">
     <caption class="visually-hidden">{{ 'Merge tags'|t('newsletter-plugin') }}</caption>
     <thead>
         <tr>

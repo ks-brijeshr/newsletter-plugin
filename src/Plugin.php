@@ -3,6 +3,7 @@
 namespace local\newsletterplugin;
 
 use Craft;
+use craft\base\Model;
 use craft\base\Plugin as BasePlugin;
 use craft\events\RegisterEmailMessagesEvent;
 use craft\events\RegisterTemplateRootsEvent;
@@ -11,10 +12,12 @@ use craft\services\SystemMessages;
 use craft\web\UrlManager;
 use craft\web\View;
 use local\newsletterplugin\editions\Feature;
+use local\newsletterplugin\models\Settings;
 use local\newsletterplugin\services\Campaigns;
 use local\newsletterplugin\services\CampaignSender;
 use local\newsletterplugin\services\Emails;
 use local\newsletterplugin\services\Features;
+use local\newsletterplugin\services\Images;
 use local\newsletterplugin\services\Lists;
 use local\newsletterplugin\services\MergeTags;
 use local\newsletterplugin\services\Payments;
@@ -33,12 +36,14 @@ use yii\base\Event;
  * @property-read CampaignSender $campaignSender
  * @property-read Emails $emails
  * @property-read Features $features
+ * @property-read Images $images
  * @property-read Lists $lists
  * @property-read MergeTags $mergeTags
  * @property-read Payments $payments
  * @property-read PayPal $payPal
  * @property-read SubscriberCsv $subscriberCsv
  * @property-read Subscribers $subscribers
+ * @method Settings getSettings()
  */
 class Plugin extends BasePlugin
 {
@@ -50,6 +55,9 @@ class Plugin extends BasePlugin
 
     /** Adds the plugin to the control panel's main menu. */
     public bool $hasCpSection = true;
+
+    /** Adds the settings page under Settings → Plugins. */
+    public bool $hasCpSettings = true;
 
     /**
      * The plugin's editions, from lowest to highest. Craft compares editions
@@ -77,6 +85,7 @@ class Plugin extends BasePlugin
                 'campaignSender' => CampaignSender::class,
                 'emails' => Emails::class,
                 'features' => Features::class,
+                'images' => Images::class,
                 'lists' => Lists::class,
                 'mergeTags' => MergeTags::class,
                 'payments' => Payments::class,
@@ -114,6 +123,11 @@ class Plugin extends BasePlugin
     public function getFeatures(): Features
     {
         return $this->get('features');
+    }
+
+    public function getImages(): Images
+    {
+        return $this->get('images');
     }
 
     public function getLists(): Lists
@@ -179,6 +193,20 @@ class Plugin extends BasePlugin
         return $item;
     }
 
+    protected function createSettingsModel(): ?Model
+    {
+        return new Settings();
+    }
+
+    protected function settingsHtml(): ?string
+    {
+        return Craft::$app->getView()->renderTemplate('newsletter-plugin/_settings', [
+            'settings' => $this->getSettings(),
+            'volumes' => $this->getImages()->getPublicVolumes(),
+            'canUseEditor' => $this->getFeatures()->isEnabled(Feature::EMAIL_EDITOR),
+        ]);
+    }
+
     /** Connects control panel URLs to controller actions. */
     private function registerCpRoutes(): void
     {
@@ -216,6 +244,8 @@ class Plugin extends BasePlugin
                 // The links in emails. See Subscriber::getConfirmUrl() and getUnsubscribeUrl().
                 $event->rules['newsletter/confirm/<subscriberUid:{uid}>'] = ['template' => 'newsletter-plugin/_confirm-page'];
                 $event->rules['newsletter/unsubscribe/<subscriberUid:{uid}>'] = ['template' => 'newsletter-plugin/_unsubscribe-page'];
+                // Without ".png", because many web servers look for a file on the disk then.
+                $event->rules['newsletter/icons/<name:\w+>'] = 'newsletter-plugin/icons/show';
             }
         );
 

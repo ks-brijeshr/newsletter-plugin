@@ -75,8 +75,8 @@ class MergeTags extends Component
     /** @param array<string, string> $values */
     private function replace(string $text, array $values): string
     {
-        // A tag name, and maybe: or "fallback". Single quotes work too, for a tag inside an HTML attribute.
-        $pattern = '/{{\s*(\w+)(?:\s+or\s+(["\'])(.*?)\2)?\s*}}/s';
+        // A tag name, and maybe: or "fallback". Single quotes and &quot; work too, for a tag inside an HTML attribute.
+        $pattern = '/{{\s*(\w+)(?:\s+or\s+(["\']|&quot;)(.*?)\2)?\s*}}/s';
 
         return preg_replace_callback($pattern, function(array $match) use ($values) {
             [$tag, $name] = $match;

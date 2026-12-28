@@ -1,0 +1,77 @@
+{#
+ # Popup with the drag & drop editor. email-editor.js opens it and starts the editor inside.
+ #
+ # Variables:
+ #   canUpload (bool) If this person can upload images. The editor tells the others why not.
+ #}
+{% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\emaileditor\\EmailEditorAsset') %}
+{% do view.registerTranslations('newsletter-plugin', [
+    'Block',
+    'Button',
+    'Close the editor and lose your changes?',
+    'Desktop',
+    'Divider',
+    'Drag a block here',
+    'Heading',
+    'Image',
+    'Images need an asset volume with public URLs.',
+    'Link',
+    'Merge tag',
+    'Only JPG, PNG and GIF images work in emails.',
+    'Phone',
+    'Save the campaign to keep your design.',
+    'Section',
+    'Text',
+    'You can’t upload images yet. An admin can choose the volume for them in the plugin’s settings, and allow you to upload to it.',
+]) %}
+
+{# The other volumes are private, so nobody could see their images in an email. #}
+{% set imageSources = craft.app.volumes.getViewableVolumes()
+    |filter(volume => volume.getFs().hasUrls)
+    |map(volume => "volume:#{volume.uid}")
+    |values %}
+
+<div
+    id="newsletter-editor-modal"
+    class="modal fullscreen"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="newsletter-editor-title"
+    data-image-sources="{{ imageSources|json_encode }}"
+    {{- canUpload ? ' data-can-upload' }}
+>
+    <div class="newsletter-editor">
+        <div class="newsletter-editor-header">
+            <h1 id="newsletter-editor-title">{{ 'Compose email'|t('newsletter-plugin') }}</h1>
+            <button type="button" class="btn" data-editor-cancel>{{ 'Cancel'|t('app') }}</button>
+            <button type="button" class="btn submit" data-icon="check" data-editor-done>{{ 'Done editing'|t('newsletter-plugin') }}</button>
+        </div>
+
+        <div class="newsletter-editor-email">
+            <div data-editor></div>
+            <div class="newsletter-editor-tools">
+                <button type="button" data-command="core:undo" title="{{ 'Undo'|t('newsletter-plugin') }}">
+                    <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+                </button>
+                <button type="button" data-command="core:redo" title="{{ 'Redo'|t('newsletter-plugin') }}">
+                    <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+                </button>
+                <button type="button" data-device="desktop" title="{{ 'Desktop'|t('newsletter-plugin') }}" aria-pressed="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg>
+                </button>
+                <button type="button" data-device="phone" title="{{ 'Phone'|t('newsletter-plugin') }}" aria-pressed="false">
+                    <svg viewBox="0 0 24 24"><path d="M7 2h10v20H7zM11 18h2"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="newsletter-editor-panel">
+            <div data-editor-blocks></div>
+            <div data-editor-settings hidden>
+                {% include 'newsletter-plugin/_components/email-editor/settings' only %}
+            </div>
+        </div>
+    </div>
+
+    {% include 'newsletter-plugin/_components/email-editor/blocks' only %}
+</div>

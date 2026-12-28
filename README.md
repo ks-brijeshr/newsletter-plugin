@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers, lists, campaigns, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. Sending to a segment and reports come next.
+> **In progress:** features are being added one at a time. Subscribers, lists, campaigns with a drag & drop editor, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. Sending to a segment and reports come next.
 
 ## Lite and Pro
 
@@ -12,7 +12,7 @@ This is a practice plugin for local sites. It is not on the Craft Plugin Store, 
 | --- | --- | --- |
 | Subscribers | Add, edit, delete, status | CSV import and export |
 | Lists | Up to 3 | Unlimited |
-| Campaigns | HTML, preview, test email, merge tags, send now | Send to a segment |
+| Campaigns | HTML, preview, test email, merge tags, send now | Drag & drop editor, send to a segment |
 | Forms | Subscribe form, double opt-in, unsubscribe link | Same as Lite |
 | Reports | Sent, failed, unsubscribed | Date filter, export |
 
@@ -85,9 +85,28 @@ A campaign is one newsletter. Go to **Campaigns → New campaign** and fill in:
 - **Name:** only you see it.
 - **Subject:** the line your subscribers see in their inbox.
 - **List:** who gets the campaign. Only people with the status **Subscribed** get it.
-- **HTML:** the code of the email. Write it, or paste it from an email template.
+- **HTML:** the code of the email. Write it, paste it from an email template, or build it with the drag & drop editor.
 
 A campaign needs only a name to be saved, so you can finish it later. To save and keep writing, press Ctrl+S, or ⌘S on a Mac.
+
+**Drag & drop editor (Pro):** build the email without code. Click **Drag & drop editor** above the HTML field. A new campaign starts with a simple email, and you can also open HTML that you already have.
+
+1. Drag blocks, such as a button or an image, from the right into the email. **2 columns**, **3 columns** and **Side column** are empty boxes next to each other: drag other blocks into them.
+2. Click a text to change its words. Its toolbar has bold, italic, links and a menu with the merge tags.
+3. Click any part of the email to see its settings on the right, such as the colors, the size, the space around it, or the address that a button opens. Click **×** to see the blocks again.
+4. Use the bar at the bottom to undo a change, or to see the email on a phone.
+5. Click **Done editing** and save the campaign.
+
+**Images in the editor:** click a grey image box, then **Upload image**. You can also drop an image file from your computer into the email, or choose one that is already in Craft's assets.
+
+- Before the first upload, an admin goes to **Settings → Plugins → Newsletter Plugin** and chooses the **Volume for campaign images**. People who upload also need the permission to save files in that volume.
+- JPG, PNG and GIF images work. A grey box that is still empty is left out of the email.
+- An email has only the address of an image, not the file. So people see your images and the social icons only if your site is online. On a site that runs only on your computer, they stay empty in the emails.
+- Don't delete an image after you sent it, because it would also disappear from the emails.
+
+**Unsubscribe link in the editor:** the block **Footer** has it. To make your own, click a link or a button and choose **Opens → Unsubscribe page**.
+
+The editor writes the HTML field, so you can still change the code yourself.
 
 **Merge tags** put each person's own details in the subject or the HTML:
 

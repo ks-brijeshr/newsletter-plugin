@@ -29,6 +29,7 @@ final class EditionMap
         Feature::REPORTS => Plugin::EDITION_LITE,
 
         // Paid
+        Feature::EMAIL_EDITOR => Plugin::EDITION_PRO,
         Feature::CSV_IMPORT => Plugin::EDITION_PRO,
         Feature::CSV_EXPORT => Plugin::EDITION_PRO,
         Feature::SEGMENTS => Plugin::EDITION_PRO,

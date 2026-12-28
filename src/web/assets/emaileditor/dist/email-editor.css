@@ -1,0 +1,265 @@
+/* Hidden until Garnish.Modal opens it. */
+#newsletter-editor-modal {
+    border-radius: 0;
+    display: none;
+}
+
+#newsletter-editor-modal [hidden] {
+    display: none;
+}
+
+.newsletter-editor {
+    --newsletter-line: #d9dee3;
+    --newsletter-accent: #1d4ed8;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 360px;
+    height: 100%;
+}
+
+.newsletter-editor svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.newsletter-editor-header {
+    align-items: center;
+    border-bottom: 1px solid var(--newsletter-line);
+    display: flex;
+    gap: 8px;
+    grid-column: 1 / -1;
+    padding: 12px 20px;
+}
+
+.newsletter-editor-header h1 {
+    flex: 1;
+    font-size: 18px;
+    margin: 0;
+}
+
+/* The email */
+
+.newsletter-editor-email {
+    position: relative;
+}
+
+.newsletter-editor-email .gjs-editor {
+    --gjs-color-blue: var(--newsletter-accent);
+    --gjs-color-highlight: var(--newsletter-accent);
+    background-color: #ebecf0;
+}
+
+.newsletter-editor-tools {
+    background-color: #1f2933;
+    bottom: 16px;
+    display: flex;
+    left: 16px;
+    padding: 4px;
+    position: absolute;
+    z-index: 10;
+}
+
+.newsletter-editor-tools button {
+    border-radius: 3px;
+    color: #cbd2d9;
+    height: 34px;
+    padding: 7px;
+    width: 36px;
+}
+
+.newsletter-editor-tools button:hover,
+.newsletter-editor-tools button[aria-pressed="true"] {
+    background-color: #3e4c59;
+    color: #ffffff;
+}
+
+/* The toolbars of GrapesJS that appear in the email */
+
+.newsletter-editor .gjs-toolbar,
+.newsletter-editor .gjs-rte-actionbar {
+    background-color: #ffffff;
+    border: 1px solid var(--newsletter-line);
+    border-radius: 3px;
+    box-shadow: 0 2px 8px rgba(31, 41, 51, 0.15);
+    color: #1f2933;
+}
+
+.newsletter-editor .gjs-toolbar svg {
+    fill: currentColor;
+    stroke: none;
+}
+
+.newsletter-editor .gjs-rte-action {
+    border-right: 0;
+}
+
+.newsletter-editor .gjs-rte-active {
+    background-color: #1f2933;
+    color: #ffffff;
+}
+
+/* GrapesJS makes every button in the toolbar for text only as wide as an icon. */
+.newsletter-editor .gjs-rte-action:has(.newsletter-merge-tag-menu) {
+    width: auto;
+}
+
+/* The panel */
+
+.newsletter-editor-panel {
+    background-color: #f8f9fa;
+    border-left: 1px solid var(--newsletter-line);
+    overflow-y: auto;
+}
+
+/* GrapesJS has a dark design of its own. */
+.newsletter-editor-panel .gjs-one-bg {
+    background-color: transparent;
+}
+
+.newsletter-editor-panel .gjs-blocks-c {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 20px;
+}
+
+.newsletter-editor-panel .gjs-block {
+    align-items: center;
+    background-color: #ffffff;
+    border: 1px solid var(--newsletter-line);
+    border-radius: 3px;
+    box-shadow: none;
+    color: #1f2933;
+    justify-content: center;
+    margin: 0;
+    min-height: 92px;
+    width: auto;
+}
+
+.newsletter-editor-panel .gjs-block:hover {
+    border-color: var(--newsletter-accent);
+    color: var(--newsletter-accent);
+}
+
+.newsletter-editor-panel .gjs-block__media svg {
+    display: block;
+    height: 30px;
+    margin: 0 auto 8px;
+    width: 30px;
+}
+
+.newsletter-editor-panel .gjs-block-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.newsletter-settings-header {
+    align-items: center;
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--newsletter-line);
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.newsletter-settings-header h2 {
+    flex: 1;
+    margin: 0;
+}
+
+.newsletter-editor-panel section {
+    padding-bottom: 8px;
+}
+
+.newsletter-editor-panel h3 {
+    background-color: #e9ecef;
+    margin: 0 0 8px;
+    padding: 10px 16px;
+}
+
+.newsletter-setting {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    min-height: 34px;
+    padding: 5px 16px;
+}
+
+.newsletter-setting-wide {
+    display: block;
+    padding: 5px 16px;
+}
+
+.newsletter-setting-wide input {
+    margin-top: 4px;
+}
+
+.newsletter-setting-buttons {
+    display: flex;
+    gap: 8px;
+    padding: 5px 16px;
+}
+
+.newsletter-setting-buttons .btn {
+    flex: 1;
+}
+
+.newsletter-number {
+    color: #616e7c;
+}
+
+.newsletter-number .text {
+    text-align: right;
+    width: 72px;
+}
+
+.newsletter-setting input[type="color"] {
+    height: 32px;
+    padding: 2px;
+    width: 48px;
+}
+
+.newsletter-choice {
+    border: 1px solid var(--newsletter-line);
+    border-radius: 3px;
+    display: flex;
+}
+
+.newsletter-choice label {
+    align-items: center;
+    background-color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    height: 32px;
+    justify-content: center;
+    position: relative;
+    width: 40px;
+}
+
+.newsletter-choice svg {
+    height: 18px;
+    width: 18px;
+}
+
+/* Invisible but still there, so it also works with the keyboard. */
+.newsletter-choice input {
+    inset: 0;
+    opacity: 0;
+    position: absolute;
+}
+
+.newsletter-choice label:has(:checked) {
+    background-color: #1f2933;
+    color: #ffffff;
+}
+
+.newsletter-choice label:has(:focus-visible) {
+    outline: 2px solid var(--newsletter-accent);
+}

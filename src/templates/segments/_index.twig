@@ -1,0 +1,60 @@
+{# All segments. Craft's own table loads the rows from SegmentsController::actionTableData(). #}
+{% extends 'newsletter-plugin/_layout' %}
+
+{% set title = 'Segments'|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'segments' %}
+
+{% block actionButton %}
+    {{ parent() }}
+    {% if canUseSegments %}
+        <a class="btn submit add icon" href="{{ cpUrl('newsletter-plugin/segments/new') }}">
+            {{ 'New segment'|t('newsletter-plugin') }}
+        </a>
+    {% else %}
+        <button type="button" class="btn submit add icon" data-upgrade="{{ 'Segments are a Pro feature.'|t('newsletter-plugin') }}">
+            {{ 'New segment'|t('newsletter-plugin') }}
+        </button>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <p>{{ 'A segment finds people by conditions, such as “added in the last 30 days”. You can send a campaign only to them.'|t('newsletter-plugin') }}</p>
+    {% if canUseSegments %}
+        <div id="newsletter-segments"></div>
+    {% endif %}
+{% endblock %}
+
+{% if canUseSegments %}
+    {% do view.registerAssetBundle('craft\\web\\assets\\admintable\\AdminTableAsset') %}
+    {% do view.registerTranslations('newsletter-plugin', [
+        'Added',
+        'Delete “{name}”? The people in it are kept.',
+        'Name',
+        'No segments yet.',
+        'segment',
+        'segments',
+        'Subscribed',
+        'Total',
+    ]) %}
+    {% js %}
+        new Craft.VueAdminTable({
+            container: '#newsletter-segments',
+            columns: [
+                { name: '__slot:title', title: Craft.t('newsletter-plugin', 'Name') },
+                { name: 'subscribedCount', title: Craft.t('newsletter-plugin', 'Subscribed') },
+                { name: 'subscriberCount', title: Craft.t('newsletter-plugin', 'Total') },
+                { name: 'dateAdded', title: Craft.t('newsletter-plugin', 'Added') },
+            ],
+            tableDataEndpoint: 'newsletter-plugin/segments/table-data',
+            deleteAction: 'newsletter-plugin/segments/delete',
+            deleteConfirmationMessage: Craft.t('newsletter-plugin', 'Delete “{name}”? The people in it are kept.'),
+            itemLabels: {
+                singular: Craft.t('newsletter-plugin', 'segment'),
+                plural: Craft.t('newsletter-plugin', 'segments'),
+            },
+            emptyMessage: Craft.t('newsletter-plugin', 'No segments yet.'),
+            fullPane: false,
+            perPage: 50,
+        });
+    {% endjs %}
+{% endif %}

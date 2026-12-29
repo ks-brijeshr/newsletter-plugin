@@ -11,13 +11,15 @@ use local\newsletterplugin\db\Table;
 use local\newsletterplugin\jobs\SendCampaign;
 use local\newsletterplugin\models\Campaign;
 use local\newsletterplugin\models\Subscriber;
+use local\newsletterplugin\models\SubscriberFilter;
 use local\newsletterplugin\Plugin;
 use yii\base\Component;
 use yii\base\Exception;
+use yii\base\InvalidArgumentException;
 use yii\db\Expression;
 
 /**
- * Sends a campaign to everyone on its list.
+ * Sends a campaign to everyone on its list or in its segment.
  *
  * start() first writes down who gets the campaign, in the recipients table. Then the
  * SendCampaign job sends the emails one by one and marks each person. So a job that
@@ -48,15 +50,15 @@ class CampaignSender extends Component
             return false;
         }
 
-        $subscribedCounts = Plugin::getInstance()->getLists()->getSubscribedCounts();
+        $filter = $this->createRecipientFilter($campaign);
 
-        if (!isset($subscribedCounts[$campaign->listId])) {
-            $campaign->addError('listId', Craft::t('newsletter-plugin', 'Nobody on this list has the status Subscribed.'));
+        if (Plugin::getInstance()->getSubscribers()->getTotalSubscribers($filter) === 0) {
+            $campaign->addError('listId', Craft::t('newsletter-plugin', 'Nobody in this list or segment has the status Subscribed.'));
             return false;
         }
 
         // Both are saved or neither is.
-        $isStarted = Craft::$app->getDb()->transaction(function() use ($campaign) {
+        $isStarted = Craft::$app->getDb()->transaction(function() use ($campaign, $filter) {
             // Only one request can turn the draft into "sending", even if two arrive together.
             $isChanged = Db::update(
                 Table::CAMPAIGNS,
@@ -65,7 +67,7 @@ class CampaignSender extends Component
             ) > 0;
 
             if ($isChanged) {
-                $this->addRecipients($campaign->id);
+                $this->addRecipients($campaign->id, $filter);
             }
 
             return $isChanged;
@@ -150,22 +152,46 @@ class CampaignSender extends Component
         ];
     }
 
-    /** Writes down everyone who is on the campaign's list and subscribed right now. */
-    private function addRecipients(int $campaignId): void
+    /** The IDs of everyone who got a campaign, as a part of another query. */
+    public function createReachedIdsQuery(int $campaignId): Query
     {
-        $recipients = (new Query())
-            ->select([
-                'campaignId' => 'campaigns.id',
-                'subscriberId' => 'subscribers.id',
-                'status' => new Expression(':waiting', [':waiting' => self::WAITING]),
-            ])
-            ->from(['campaigns' => Table::CAMPAIGNS])
-            ->innerJoin(['members' => Table::LISTS_SUBSCRIBERS], '[[members.listId]] = [[campaigns.listId]]')
-            ->innerJoin(['subscribers' => Table::SUBSCRIBERS], '[[subscribers.id]] = [[members.subscriberId]]')
-            ->where([
-                'campaigns.id' => $campaignId,
-                'subscribers.status' => Subscriber::STATUS_SUBSCRIBED,
-            ]);
+        return (new Query())
+            ->select(['subscriberId'])
+            ->from(Table::RECIPIENTS)
+            ->where(['campaignId' => $campaignId, 'status' => self::SENT])
+            // Deleted subscribers. With one null in the list, SQL's NOT IN finds nobody at all.
+            ->andWhere(['not', ['subscriberId' => null]]);
+    }
+
+    /**
+     * Who gets a campaign when it is sent now.
+     *
+     * A filter without a list and a segment would mean every subscriber, so both missing is an error.
+     */
+    private function createRecipientFilter(Campaign $campaign): SubscriberFilter
+    {
+        if ($campaign->segmentId === null) {
+            return new SubscriberFilter(
+                status: Subscriber::STATUS_SUBSCRIBED,
+                listId: $campaign->listId ?? throw new InvalidArgumentException('The campaign has no list and no segment.'),
+            );
+        }
+
+        return new SubscriberFilter(
+            status: Subscriber::STATUS_SUBSCRIBED,
+            segment: Plugin::getInstance()->getSegments()->getSegmentById($campaign->segmentId)
+                ?? throw new InvalidArgumentException("No segment exists with the ID $campaign->segmentId."),
+        );
+    }
+
+    /** Writes down everyone who gets the campaign. */
+    private function addRecipients(int $campaignId, SubscriberFilter $filter): void
+    {
+        $recipients = Plugin::getInstance()->getSubscribers()->createQuery($filter)->select([
+            'campaignId' => new Expression(':campaignId', [':campaignId' => $campaignId]),
+            'subscriberId' => 'subscribers.id',
+            'status' => new Expression(':waiting', [':waiting' => self::WAITING]),
+        ]);
 
         // The database copies the rows itself, so a long list doesn't fill PHP's memory.
         Craft::$app->getDb()->createCommand()->insert(Table::RECIPIENTS, $recipients)->execute();

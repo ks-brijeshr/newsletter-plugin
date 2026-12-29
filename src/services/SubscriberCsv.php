@@ -6,6 +6,7 @@ use Craft;
 use local\newsletterplugin\errors\ImportException;
 use local\newsletterplugin\models\ImportResult;
 use local\newsletterplugin\models\Subscriber;
+use local\newsletterplugin\models\SubscriberFilter;
 use local\newsletterplugin\Plugin;
 use yii\base\Component;
 
@@ -40,11 +41,11 @@ class SubscriberCsv extends Component
     }
 
     /**
-     * One row for every subscriber, newest first.
+     * One row for every subscriber that matches the filter, newest first.
      *
      * @return array<int, string[]>
      */
-    public function getRows(): array
+    public function getRows(SubscriberFilter $filter): array
     {
         $plugin = Plugin::getInstance();
         $listNames = $plugin->getLists()->getListNamesBySubscriber();
@@ -59,7 +60,7 @@ class SubscriberCsv extends Component
             $subscriber->status,
             implode(', ', $listNames[$subscriber->id] ?? []),
             $subscriber->dateCreated->format('Y-m-d'),
-        ], $plugin->getSubscribers()->getSubscribers());
+        ], $plugin->getSubscribers()->getSubscribers(filter: $filter));
     }
 
     /**

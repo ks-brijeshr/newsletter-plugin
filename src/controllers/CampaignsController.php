@@ -9,8 +9,10 @@ use craft\i18n\Locale;
 use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\models\Campaign;
 use local\newsletterplugin\models\Subscriber;
+use local\newsletterplugin\models\SubscriberFilter;
 use local\newsletterplugin\Plugin;
 use yii\validators\EmailValidator;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -76,8 +78,8 @@ class CampaignsController extends BaseCpController
 
         return $this->renderTemplate('newsletter-plugin/campaigns/_edit', [
             'campaign' => $campaign,
-            'lists' => $this->getListsForField(),
-            'subscribedCounts' => $plugin->getLists()->getSubscribedCounts(),
+            'audienceOptions' => $this->getAudienceOptions($campaign),
+            'canUseSegments' => $plugin->getFeatures()->isEnabled(Feature::SEGMENTS),
             'canUseMergeTags' => $plugin->getFeatures()->isEnabled(Feature::MERGE_TAGS),
             // The editor works in the browser. Its only request, the image upload, checks the edition itself.
             'canUseEditor' => $plugin->getFeatures()->isEnabled(Feature::EMAIL_EDITOR),
@@ -110,7 +112,7 @@ class CampaignsController extends BaseCpController
         );
     }
 
-    /** Saves the campaign as it is typed in the form, and sends it to its list. */
+    /** Saves the campaign as it is typed in the form, and sends it to its list or segment. */
     public function actionSend(): ?Response
     {
         $this->requirePostRequest();
@@ -204,7 +206,11 @@ class CampaignsController extends BaseCpController
         return $this->asSuccess();
     }
 
-    /** The campaign from the form that was sent, with everything the user typed. */
+    /**
+     * The campaign from the form that was sent, with everything the user typed.
+     *
+     * @throws ForbiddenHttpException if a segment was chosen and the edition doesn't include segments
+     */
     private function getCampaignFromForm(): Campaign
     {
         $campaignId = $this->request->getBodyParam('campaignId');
@@ -213,10 +219,75 @@ class CampaignsController extends BaseCpController
         $campaign->name = $this->request->getBodyParam('name');
         $campaign->subject = $this->request->getBodyParam('subject');
         $campaign->body = $this->request->getBodyParam('body');
-        // Without a list field in the form, the campaign keeps its list.
-        $campaign->listId = (int)$this->request->getBodyParam('listId', $campaign->listId) ?: null;
+
+        $savedSegmentId = $campaign->segmentId;
+        // Without this field in the form, the campaign keeps its list or segment.
+        $campaign->setAudience($this->request->getBodyParam('audience', $campaign->getAudience()));
+
+        // Only choosing a segment is blocked. A draft from Pro keeps its segment, but can't be sent in Lite.
+        if ($campaign->segmentId !== null && $campaign->segmentId !== $savedSegmentId) {
+            Plugin::getInstance()->getFeatures()->requireEnabled(Feature::SEGMENTS);
+        }
 
         return $campaign;
+    }
+
+    /**
+     * The lists and segments to choose from, each with the number of people who would get the campaign now.
+     *
+     * @return array<int, array<string, string>> Options for Craft's select field
+     */
+    private function getAudienceOptions(Campaign $campaign): array
+    {
+        $plugin = Plugin::getInstance();
+        $options = [['label' => Craft::t('newsletter-plugin', 'Choose a list or a segment'), 'value' => '']];
+        $lists = $this->getListsForField();
+
+        if ($lists) {
+            $options[] = ['optgroup' => Craft::t('newsletter-plugin', 'Lists')];
+            $subscribedCounts = $plugin->getLists()->getSubscribedCounts();
+
+            foreach ($lists as $list) {
+                $options[] = $this->createAudienceOption($list->name, $subscribedCounts[$list->id] ?? 0, "list:$list->id");
+            }
+        }
+
+        if (!$plugin->getFeatures()->isEnabled(Feature::SEGMENTS)) {
+            // The segment of a draft from Pro stays in the field, so saving the draft doesn't remove it.
+            if ($campaign->segmentId !== null) {
+                $options[] = ['label' => $campaign->segmentName, 'value' => $campaign->getAudience()];
+            }
+
+            return $options;
+        }
+
+        $segments = $plugin->getSegments()->getSegments();
+
+        if ($segments) {
+            $options[] = ['optgroup' => Craft::t('newsletter-plugin', 'Segments')];
+
+            foreach ($segments as $segment) {
+                $count = $plugin->getSubscribers()->getTotalSubscribers(new SubscriberFilter(
+                    status: Subscriber::STATUS_SUBSCRIBED,
+                    segment: $segment,
+                ));
+                $options[] = $this->createAudienceOption($segment->name, $count, "segment:$segment->id");
+            }
+        }
+
+        return $options;
+    }
+
+    /** @return array<string, string> */
+    private function createAudienceOption(string $name, int $subscribedCount, string $value): array
+    {
+        return [
+            'label' => Craft::t('newsletter-plugin', '{name} ({count} subscribed)', [
+                'name' => $name,
+                'count' => $subscribedCount,
+            ]),
+            'value' => $value,
+        ];
     }
 
     /** For a form that was still open in another tab when the campaign was sent. */
@@ -257,7 +328,7 @@ class CampaignsController extends BaseCpController
             'title' => $campaign->name,
             'url' => UrlHelper::cpUrl("newsletter-plugin/campaigns/$campaign->id"),
             'subject' => Html::encode($campaign->subject ?? ''),
-            'list' => Html::encode($campaign->listName ?? ''),
+            'audience' => Html::encode($campaign->getAudienceName() ?? ''),
             'campaignStatus' => Html::tag('span', '', [
                 'class' => ['status', self::STATUS_COLORS[$campaign->status]],
             ]) . Html::encode($statusLabel),

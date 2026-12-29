@@ -1,0 +1,22 @@
+/* One condition and its value next to each other, or below each other on a phone. */
+.newsletter-condition,
+.newsletter-condition [data-value-kind] {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.newsletter-condition {
+    margin-bottom: 10px;
+}
+
+/* A number of days is short, and Craft's fields are wide. */
+.newsletter-condition input[type="number"] {
+    width: 80px;
+}
+
+/* conditions.js hides fields, and "display: flex" would show them again. */
+.newsletter-condition [hidden] {
+    display: none;
+}

@@ -4,7 +4,7 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers, lists, campaigns with a drag & drop editor, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. Sending to a segment and reports come next.
+> **In progress:** features are being added one at a time. Subscribers, lists, segments, campaigns with a drag & drop editor, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. Reports come next.
 
 ## Lite and Pro
 
@@ -126,7 +126,7 @@ For the unsubscribe link, use the tag as the address of a link: `<a href="{{ uns
 - **Preview** shows the email with your own name.
 - **Send test** sends it to one address, with your site's own settings under **Settings → Email**. A subscriber gets it with their own name and unsubscribe link, and that link really works. For any other address, the fallback texts are used and the unsubscribe link doesn't work.
 
-**Send it:** save the campaign, open it again and click **Send now**. Check the list and the number of people in the question that appears, because you can't undo it. Sending needs a subject, a list, and HTML with the merge tag `{{ unsubscribe_url }}`.
+**Send it:** save the campaign, open it again and click **Send now**. Check the audience and the number of people in the question that appears, because you can't undo it. Sending needs a subject, a list or a segment, and HTML with the merge tag `{{ unsubscribe_url }}`.
 
 - The emails go out in the background, so you can close the page. The status changes from **Draft** to **Sending** and then to **Sent**. Open the campaign to see how many emails were sent and how many failed.
 - Everyone gets their own email, and nobody gets the same campaign twice. Someone who unsubscribes while the campaign is being sent doesn't get it anymore.

@@ -115,6 +115,15 @@ class Lists extends Component
         return array_map('intval', $counts);
     }
 
+    /** The IDs of everyone on a list, as a part of another query. */
+    public function createMemberIdsQuery(int $listId): Query
+    {
+        return (new Query())
+            ->select(['subscriberId'])
+            ->from(Table::LISTS_SUBSCRIBERS)
+            ->where(['listId' => $listId]);
+    }
+
     /**
      * The lists a subscriber is on.
      *

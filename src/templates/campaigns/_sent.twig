@@ -10,7 +10,7 @@
 {% set rows = [
     { label: 'Status'|t('newsletter-plugin'), value: constant('STATUSES', campaign)[campaign.status]|t('newsletter-plugin') },
     { label: 'Subject'|t('newsletter-plugin'), value: campaign.subject },
-    { label: 'List'|t('newsletter-plugin'), value: campaign.listName ?? '–' },
+    { label: 'Audience'|t('newsletter-plugin'), value: campaign.getAudienceName() ?? '–' },
     { label: 'Emails sent'|t('newsletter-plugin'), value: counts.sent },
     { label: 'Emails that failed'|t('newsletter-plugin'), value: counts.failed },
 ] %}

@@ -7,9 +7,9 @@
 {% do view.registerAssetBundle('craft\\web\\assets\\admintable\\AdminTableAsset') %}
 {% do view.registerTranslations('newsletter-plugin', [
     'Added',
+    'Audience',
     'campaign',
     'campaigns',
-    'List',
     'Name',
     'No campaigns yet.',
     'Status',
@@ -33,7 +33,7 @@
         columns: [
             { name: '__slot:title', title: Craft.t('newsletter-plugin', 'Name') },
             { name: 'subject', title: Craft.t('newsletter-plugin', 'Subject') },
-            { name: 'list', title: Craft.t('newsletter-plugin', 'List') },
+            { name: 'audience', title: Craft.t('newsletter-plugin', 'Audience') },
             { name: 'campaignStatus', title: Craft.t('newsletter-plugin', 'Status') },
             { name: 'dateAdded', title: Craft.t('newsletter-plugin', 'Added') },
         ],

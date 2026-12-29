@@ -8,6 +8,7 @@ use craft\helpers\Db;
 use local\newsletterplugin\db\Table;
 use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\models\Subscriber;
+use local\newsletterplugin\models\SubscriberFilter;
 use local\newsletterplugin\models\SubscriberList;
 use local\newsletterplugin\Plugin;
 use local\newsletterplugin\records\SubscriberRecord;
@@ -28,11 +29,11 @@ class Subscribers extends Component
      * @param int|null $limit null returns every subscriber
      * @return Subscriber[]
      */
-    public function getSubscribers(int $offset = 0, ?int $limit = null): array
+    public function getSubscribers(int $offset = 0, ?int $limit = null, ?SubscriberFilter $filter = null): array
     {
-        $rows = $this->createQuery()
+        $rows = $this->createQuery($filter)
             // The ID decides the order when several were added in the same second.
-            ->orderBy(['dateCreated' => SORT_DESC, 'id' => SORT_DESC])
+            ->orderBy(['subscribers.dateCreated' => SORT_DESC, 'subscribers.id' => SORT_DESC])
             ->offset($offset)
             ->limit($limit)
             ->all();
@@ -40,28 +41,65 @@ class Subscribers extends Component
         return array_map(fn(array $row) => new Subscriber($row), $rows);
     }
 
-    public function getTotalSubscribers(): int
+    public function getTotalSubscribers(?SubscriberFilter $filter = null): int
     {
-        return (int)$this->createQuery()->count();
+        return (int)$this->createQuery($filter)->count();
+    }
+
+    /** The subscribers that match a filter, as a query for code that needs more than the methods above. */
+    public function createQuery(?SubscriberFilter $filter = null): Query
+    {
+        $query = (new Query())
+            ->select([
+                'subscribers.id',
+                'subscribers.uid',
+                'subscribers.email',
+                'subscribers.firstName',
+                'subscribers.lastName',
+                'subscribers.phone',
+                'subscribers.status',
+                'subscribers.dateCreated',
+                'subscribers.dateUpdated',
+            ])
+            ->from(['subscribers' => Table::SUBSCRIBERS]);
+
+        // Yii leaves out a part that is null.
+        $query->filterWhere(['subscribers.status' => $filter?->status]);
+
+        if ($filter?->listId !== null) {
+            $query->andWhere(['subscribers.id' => Plugin::getInstance()->getLists()->createMemberIdsQuery($filter->listId)]);
+        }
+
+        if ($filter?->segment !== null) {
+            $query->andWhere(Plugin::getInstance()->getSegments()->createSql($filter->segment));
+        }
+
+        if ($filter?->emailStart !== null) {
+            // Without the backslashes, "_" and "%" would match any letter.
+            $start = addcslashes(mb_strtolower(trim($filter->emailStart)), '\\%_');
+            $query->andWhere(['like', 'subscribers.email', "$start%", false]);
+        }
+
+        return $query;
     }
 
     /** One subscriber, together with the lists they are on. */
     public function getSubscriberById(int $id): ?Subscriber
     {
-        return $this->findSubscriber(['id' => $id]);
+        return $this->findSubscriber(['subscribers.id' => $id]);
     }
 
     /** Like getSubscriberById(), but finds the person by their email. */
     public function getSubscriberByEmail(string $email): ?Subscriber
     {
         // Emails are saved trimmed and in lowercase. See the rules in Subscriber.
-        return $this->findSubscriber(['email' => mb_strtolower(trim($email))]);
+        return $this->findSubscriber(['subscribers.email' => mb_strtolower(trim($email))]);
     }
 
     /** Like getSubscriberById(), but finds the person by the UID in their unsubscribe link. */
     public function getSubscriberByUid(string $uid): ?Subscriber
     {
-        return $this->findSubscriber(['uid' => $uid]);
+        return $this->findSubscriber(['subscribers.uid' => $uid]);
     }
 
     /**
@@ -254,12 +292,5 @@ class Subscribers extends Component
         $subscriber->listIds = Plugin::getInstance()->getLists()->getListIdsBySubscriberId($subscriber->id);
 
         return $subscriber;
-    }
-
-    private function createQuery(): Query
-    {
-        return (new Query())
-            ->select(['id', 'uid', 'email', 'firstName', 'lastName', 'phone', 'status', 'dateCreated'])
-            ->from(Table::SUBSCRIBERS);
     }
 }

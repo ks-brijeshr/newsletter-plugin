@@ -1,0 +1,79 @@
+{# The people in one segment. Craft's own table loads the rows from SubscribersController::actionTableData(). #}
+{% extends 'newsletter-plugin/_layout' %}
+
+{% set title = segment.name %}
+{% set selectedSubnavItem = 'segments' %}
+{% set selectedTab = status %}
+{% set crumbs = [
+    { label: 'Segments'|t('newsletter-plugin'), url: cpUrl('newsletter-plugin/segments') },
+] %}
+
+{# The page asks for the same people in the table and in the export. #}
+{% set filter = { segmentId: segment.id }|merge(status ? { status: status } : {}) %}
+
+{% do view.registerAssetBundle('craft\\web\\assets\\admintable\\AdminTableAsset') %}
+{% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\columnmenu\\ColumnMenuAsset') %}
+{% do view.registerTranslations('newsletter-plugin', [
+    'Email starts with…',
+    'No subscribers found.',
+    'subscriber',
+    'subscribers',
+]) %}
+
+{% block actionButton %}
+    {{ parent() }}
+    {% include 'newsletter-plugin/_components/column-menu' with {
+        columns: [
+            { name: '__slot:title', label: 'Email'|t('newsletter-plugin'), isRequired: true },
+            { name: 'name', label: 'Name'|t('newsletter-plugin') },
+            { name: 'phone', label: 'Phone'|t('newsletter-plugin'), isHidden: true },
+            { name: 'subscriberStatus', label: 'Status'|t('newsletter-plugin') },
+            { name: 'dateAdded', label: 'Added'|t('newsletter-plugin') },
+            { name: 'dateUpdated', label: 'Last updated'|t('newsletter-plugin') },
+        ],
+    } only %}
+    <a class="btn" data-icon="refresh" href="{{ tabs[status].url }}">{{ 'Refresh'|t('newsletter-plugin') }}</a>
+    {% include 'newsletter-plugin/_components/feature-button' with {
+        label: 'Export CSV'|t('newsletter-plugin'),
+        icon: 'download',
+        url: cpUrl('newsletter-plugin/subscribers/export', filter),
+        isEnabled: canExport,
+        lockedMessage: 'CSV export is a Pro feature.'|t('newsletter-plugin'),
+    } only %}
+    <a class="btn submit" href="{{ cpUrl("newsletter-plugin/segments/#{segment.id}/edit") }}">{{ 'Edit segment'|t('newsletter-plugin') }}</a>
+{% endblock %}
+
+{% block content %}
+    {% if isBroken %}
+        <p class="warning has-icon">
+            <span class="icon" aria-hidden="true"></span>
+            <span>{{ 'This segment uses a list or a campaign that was deleted. Edit the segment first.'|t('newsletter-plugin') }}</span>
+        </p>
+    {% endif %}
+    <div id="newsletter-segment-people"></div>
+{% endblock %}
+
+{% js %}
+    const columnMenu = new NewsletterColumnMenu('newsletter-plugin.segmentColumns');
+
+    const table = new Craft.VueAdminTable({
+        container: '#newsletter-segment-people',
+        columns: columnMenu.getColumns(),
+        tableDataEndpoint: 'newsletter-plugin/subscribers/table-data',
+        onQueryParams: (params) => ({ ...params, ...{{ filter|json_encode|raw }} }),
+        search: true,
+        searchPlaceholder: Craft.t('newsletter-plugin', 'Email starts with…'),
+        itemLabels: {
+            singular: Craft.t('newsletter-plugin', 'subscriber'),
+            plural: Craft.t('newsletter-plugin', 'subscribers'),
+        },
+        emptyMessage: Craft.t('newsletter-plugin', 'No subscribers found.'),
+        perPage: 50,
+    });
+
+    columnMenu.onChange = (columns) => {
+        table.instance.props.columns = columns;
+        // Vue passes the new columns on in its next step. Only then can the table read them.
+        table.instance.$nextTick(() => table.reload());
+    };
+{% endjs %}

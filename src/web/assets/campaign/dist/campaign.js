@@ -34,12 +34,12 @@
 
     // Send now. A new campaign doesn't have this button until it is saved.
     byId('newsletter-send-button')?.addEventListener('click', () => {
-        const list = byId('listId').selectedOptions[0];
+        const audience = byId('audience').selectedOptions[0];
 
         Craft.submitForm($('#main-form'), {
             action: 'newsletter-plugin/campaigns/send',
-            // Without a list, nothing can be sent yet. The page then shows what is missing.
-            confirm: list.value && Craft.t('newsletter-plugin', 'Send this campaign to {list}? You can’t undo this.', { list: list.text }),
+            // Without a list or a segment, nothing can be sent yet. The page then shows what is missing.
+            confirm: audience.value && Craft.t('newsletter-plugin', 'Send this campaign to {audience}? You can’t undo this.', { audience: audience.text }),
         });
     });
 

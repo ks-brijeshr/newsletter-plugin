@@ -1,0 +1,49 @@
+{#
+ # One row in the segment form: a condition and its value.
+ #
+ # Every kind of value has its own field here, all with the same name. conditions.js
+ # shows the one that fits the condition and disables the others.
+ #
+ # Uses from segments/_edit: index, condition, lists and campaigns.
+ #}
+{% import '_includes/forms' as forms %}
+
+{% set typeOptions = [
+    { optgroup: 'Date added'|t('newsletter-plugin') },
+    { value: 'addedInLastDays', label: 'Was added in the last'|t('newsletter-plugin'), data: { kind: 'days' } },
+    { value: 'addedBefore', label: 'Was added before'|t('newsletter-plugin'), data: { kind: 'date' } },
+    { value: 'addedSince', label: 'Was added on or after'|t('newsletter-plugin'), data: { kind: 'date' } },
+    { optgroup: 'List'|t('newsletter-plugin') },
+    { value: 'onList', label: 'Is on the list'|t('newsletter-plugin'), data: { kind: 'list' } },
+    { value: 'notOnList', label: 'Is not on the list'|t('newsletter-plugin'), data: { kind: 'list' } },
+    { optgroup: 'Campaign'|t('newsletter-plugin') },
+    { value: 'gotCampaign', label: 'Got the campaign'|t('newsletter-plugin'), data: { kind: 'campaign' } },
+    { value: 'didNotGetCampaign', label: 'Didn’t get the campaign'|t('newsletter-plugin'), data: { kind: 'campaign' } },
+] %}
+{% set listOptions = [{ label: 'Choose a list'|t('newsletter-plugin'), value: '' }]
+    |merge(lists|map(list => { label: list.name, value: list.id })) %}
+{% set campaignOptions = [{ label: 'Choose a campaign'|t('newsletter-plugin'), value: '' }]
+    |merge(campaigns|map(campaign => { label: campaign.name, value: campaign.id })) %}
+{% set valueField = {
+    name: "conditions[#{index}][value]",
+    value: condition.value ?? null,
+    inputAttributes: { aria: { label: 'Value'|t('newsletter-plugin') } },
+} %}
+
+<div class="newsletter-condition">
+    {{ forms.select({
+        name: "conditions[#{index}][type]",
+        value: condition.type ?? null,
+        options: typeOptions,
+        inputAttributes: { aria: { label: 'Condition'|t('newsletter-plugin') } },
+    }) }}
+    <div data-value-kind="days">
+        {{ forms.text(valueField|merge({ type: 'number', min: 1, size: 5 })) }}
+        {{ 'days'|t('newsletter-plugin') }}
+    </div>
+    {# The browser's own date field always sends 2026-12-31, whatever the language of the control panel. #}
+    <div data-value-kind="date">{{ forms.text(valueField|merge({ type: 'date', size: null })) }}</div>
+    <div data-value-kind="list">{{ forms.select(valueField|merge({ options: listOptions })) }}</div>
+    <div data-value-kind="campaign">{{ forms.select(valueField|merge({ options: campaignOptions })) }}</div>
+    <button type="button" class="delete icon" data-remove-condition title="{{ 'Remove'|t('newsletter-plugin') }}" aria-label="{{ 'Remove'|t('newsletter-plugin') }}"></button>
+</div>

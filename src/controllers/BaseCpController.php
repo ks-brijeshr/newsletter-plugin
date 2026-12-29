@@ -5,8 +5,11 @@ namespace local\newsletterplugin\controllers;
 use craft\helpers\AdminTable;
 use craft\web\Controller;
 use local\newsletterplugin\editions\Feature;
+use local\newsletterplugin\models\Segment;
 use local\newsletterplugin\models\SubscriberList;
 use local\newsletterplugin\Plugin;
+use yii\web\ForbiddenHttpException;
+use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
@@ -37,9 +40,11 @@ abstract class BaseCpController extends Controller
     {
         $this->requireAcceptsJson();
 
-        $page = max(1, (int)$this->request->getParam('page', 1));
         // Cap the page size, so nobody can load the whole table in one request.
         $perPage = min(100, max(1, (int)$this->request->getParam('per_page', 50)));
+        // A search on page 3 may find only one page. Without this, the table would look empty.
+        $lastPage = max(1, (int)ceil($total / $perPage));
+        $page = min($lastPage, max(1, (int)$this->request->getParam('page', 1)));
 
         return $this->asJson([
             'pagination' => AdminTable::paginationLinks($page, $total, $perPage),
@@ -58,5 +63,18 @@ abstract class BaseCpController extends Controller
         $plugin = Plugin::getInstance();
 
         return $plugin->getFeatures()->isEnabled(Feature::LISTS) ? $plugin->getLists()->getLists() : [];
+    }
+
+    /**
+     * @throws ForbiddenHttpException if the edition doesn't include segments
+     * @throws NotFoundHttpException
+     */
+    protected function findSegment(int $id): Segment
+    {
+        $plugin = Plugin::getInstance();
+        $plugin->getFeatures()->requireEnabled(Feature::SEGMENTS);
+
+        return $plugin->getSegments()->getSegmentById($id)
+            ?? throw new NotFoundHttpException('Segment not found');
     }
 }

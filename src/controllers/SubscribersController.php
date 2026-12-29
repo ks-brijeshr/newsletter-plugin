@@ -13,6 +13,7 @@ use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\errors\ImportException;
 use local\newsletterplugin\models\ImportResult;
 use local\newsletterplugin\models\Subscriber;
+use local\newsletterplugin\models\SubscriberFilter;
 use local\newsletterplugin\Plugin;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -54,14 +55,15 @@ class SubscribersController extends BaseCpController
         ]);
     }
 
-    /** Sends one page of rows to the table on the list page. */
+    /** Sends one page of rows to the table of all subscribers, and to the table of a segment. */
     public function actionTableData(): Response
     {
         $service = Plugin::getInstance()->getSubscribers();
+        $filter = $this->getRequestedFilter();
 
-        return $this->asTableData($service->getTotalSubscribers(), fn(int $offset, int $limit) => array_map(
+        return $this->asTableData($service->getTotalSubscribers($filter), fn(int $offset, int $limit) => array_map(
             fn(Subscriber $subscriber) => $this->createTableRow($subscriber),
-            $service->getSubscribers($offset, $limit),
+            $service->getSubscribers($offset, $limit, $filter),
         ));
     }
 
@@ -128,7 +130,7 @@ class SubscribersController extends BaseCpController
     }
 
     /**
-     * Downloads all subscribers as a CSV file.
+     * Downloads all subscribers, or those of a segment, as a CSV file.
      *
      * Craft writes the file. It also makes a value such as "=1+1" harmless, because
      * Excel would run it as a formula.
@@ -144,7 +146,7 @@ class SubscribersController extends BaseCpController
 
         $this->response->format = CraftResponse::FORMAT_CSV;
         $this->response->formatters[CraftResponse::FORMAT_CSV]['headers'] = $csv->getHeadings();
-        $this->response->data = $csv->getRows();
+        $this->response->data = $csv->getRows($this->getRequestedFilter());
         $this->response->setDownloadHeaders('subscribers-' . date('Y-m-d') . '.csv');
 
         return $this->response;
@@ -237,6 +239,23 @@ class SubscribersController extends BaseCpController
         return array_map('intval', (array)($listIds ?: []));
     }
 
+    /**
+     * The subscribers that the page asks for. The page with all subscribers sends no parameters.
+     *
+     * @throws ForbiddenHttpException if the edition doesn't include segments
+     * @throws NotFoundHttpException if the segment doesn't exist
+     */
+    private function getRequestedFilter(): SubscriberFilter
+    {
+        $segmentId = $this->request->getParam('segmentId');
+
+        return new SubscriberFilter(
+            status: $this->request->getParam('status'),
+            segment: $segmentId ? $this->findSegment((int)$segmentId) : null,
+            emailStart: $this->request->getParam('search'),
+        );
+    }
+
     /** @throws NotFoundHttpException */
     private function findSubscriber(int $id): Subscriber
     {
@@ -251,6 +270,7 @@ class SubscribersController extends BaseCpController
     private function createTableRow(Subscriber $subscriber): array
     {
         $statusLabel = Craft::t('newsletter-plugin', Subscriber::STATUSES[$subscriber->status]);
+        $formatter = Craft::$app->getFormatter();
 
         return [
             'id' => $subscriber->id,
@@ -261,7 +281,8 @@ class SubscribersController extends BaseCpController
             'subscriberStatus' => Html::tag('span', '', [
                 'class' => ['status', self::STATUS_COLORS[$subscriber->status]],
             ]) . Html::encode($statusLabel),
-            'dateAdded' => Craft::$app->getFormatter()->asDate($subscriber->dateCreated, Locale::LENGTH_SHORT),
+            'dateAdded' => $formatter->asDate($subscriber->dateCreated, Locale::LENGTH_SHORT),
+            'dateUpdated' => $formatter->asDate($subscriber->dateUpdated, Locale::LENGTH_SHORT),
         ];
     }
 }

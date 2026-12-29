@@ -52,6 +52,7 @@ class Subscriber extends Model
     public ?string $phone = null;
     public string $status = self::STATUS_SUBSCRIBED;
     public ?DateTime $dateCreated = null;
+    public ?DateTime $dateUpdated = null;
 
     /**
      * IDs of the lists this person is on. null means they weren't loaded or set,

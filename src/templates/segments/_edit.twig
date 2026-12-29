@@ -1,0 +1,61 @@
+{# Add or edit one segment. The form posts to SegmentsController::actionSave(). #}
+{% extends 'newsletter-plugin/_layout' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = (segment.id ? 'Edit segment' : 'New segment')|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'segments' %}
+{% set fullPageForm = true %}
+{% set crumbs = [
+    { label: 'Segments'|t('newsletter-plugin'), url: cpUrl('newsletter-plugin/segments') },
+] %}
+
+{% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\segment\\SegmentAsset') %}
+
+{% block content %}
+    {{ actionInput('newsletter-plugin/segments/save') }}
+    {{ redirectInput('newsletter-plugin/segments/{id}') }}
+    {% if segment.id %}{{ hiddenInput('segmentId', segment.id) }}{% endif %}
+
+    {{ forms.textField({
+        label: 'Name'|t('newsletter-plugin'),
+        name: 'name',
+        id: 'name',
+        value: segment.name,
+        errors: segment.getErrors('name'),
+        required: true,
+        autofocus: true,
+    }) }}
+
+    {{ forms.selectField({
+        label: 'People must match'|t('newsletter-plugin'),
+        name: 'matchType',
+        id: 'matchType',
+        value: segment.matchType,
+        options: [
+            { label: 'All conditions'|t('newsletter-plugin'), value: constant('MATCH_ALL', segment) },
+            { label: 'Any condition'|t('newsletter-plugin'), value: constant('MATCH_ANY', segment) },
+        ],
+        errors: segment.getErrors('matchType'),
+    }) }}
+
+    {% set conditionsInput %}
+        <div id="newsletter-conditions">
+            {% for condition in segment.conditions %}
+                {% include 'newsletter-plugin/segments/_condition' with { index: loop.index0 } %}
+            {% endfor %}
+        </div>
+        <button type="button" id="newsletter-add-condition" class="btn add icon dashed">{{ 'Add a condition'|t('newsletter-plugin') }}</button>
+        {# conditions.js copies this for a new row, with the next number instead of __INDEX__. #}
+        <template id="newsletter-condition-template">
+            {% include 'newsletter-plugin/segments/_condition' with { index: '__INDEX__', condition: null } %}
+        </template>
+    {% endset %}
+    {{ forms.field({
+        label: 'Conditions'|t('newsletter-plugin'),
+        instructions: 'They are checked every time you use the segment, so its people are always up to date.'|t('newsletter-plugin'),
+        id: 'conditions',
+        errors: segment.getErrors('conditions'),
+        required: true,
+        fieldset: true,
+    }, conditionsInput) }}
+{% endblock %}

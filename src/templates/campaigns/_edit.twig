@@ -18,17 +18,9 @@
     },
 ] %}
 
-{% set listOptions = [{ label: 'Choose a list'|t('newsletter-plugin'), value: '' }] %}
-{% for list in lists %}
-    {% set listOptions = listOptions|merge([{
-        label: '{name} ({count} subscribed)'|t('newsletter-plugin', { name: list.name, count: subscribedCounts[list.id] ?? 0 }),
-        value: list.id,
-    }]) %}
-{% endfor %}
-
 {% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\campaign\\CampaignAsset') %}
 {% do view.registerTranslations('newsletter-plugin', [
-    'Send this campaign to {list}? You can’t undo this.',
+    'Send this campaign to {audience}? You can’t undo this.',
 ]) %}
 {% html at endBody %}
     {% include 'newsletter-plugin/_components/preview-modal' only %}
@@ -75,14 +67,17 @@
     }) }}
 
     {{ forms.selectField({
-        label: 'List'|t('newsletter-plugin'),
+        label: 'Audience'|t('newsletter-plugin'),
         instructions: 'Who gets this campaign. Only people with the status Subscribed get it.'|t('newsletter-plugin'),
-        name: 'listId',
-        id: 'listId',
-        value: campaign.listId,
-        options: listOptions,
-        errors: campaign.getErrors('listId'),
+        name: 'audience',
+        id: 'audience',
+        value: campaign.getAudience(),
+        options: audienceOptions,
+        errors: campaign.getErrors('listId')|merge(campaign.getErrors('segmentId')),
     }) }}
+    {% if not canUseSegments %}
+        <p><button type="button" class="btn small" data-upgrade="{{ 'Sending to a segment is a Pro feature.'|t('newsletter-plugin') }}">{{ 'Send to a segment'|t('newsletter-plugin') }}</button></p>
+    {% endif %}
 
     {# In an edition without the editor, the button opens the upgrade popup. #}
     <button type="button" id="newsletter-editor-button" class="btn" data-icon="edit"

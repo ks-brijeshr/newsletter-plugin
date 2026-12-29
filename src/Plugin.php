@@ -22,6 +22,7 @@ use local\newsletterplugin\services\Lists;
 use local\newsletterplugin\services\MergeTags;
 use local\newsletterplugin\services\Payments;
 use local\newsletterplugin\services\PayPal;
+use local\newsletterplugin\services\Segments;
 use local\newsletterplugin\services\SubscriberCsv;
 use local\newsletterplugin\services\Subscribers;
 use yii\base\Event;
@@ -41,6 +42,7 @@ use yii\base\Event;
  * @property-read MergeTags $mergeTags
  * @property-read Payments $payments
  * @property-read PayPal $payPal
+ * @property-read Segments $segments
  * @property-read SubscriberCsv $subscriberCsv
  * @property-read Subscribers $subscribers
  * @method Settings getSettings()
@@ -51,7 +53,7 @@ class Plugin extends BasePlugin
     public const EDITION_PRO = 'pro';
 
     /** Version of the plugin's database tables. Raise it with every new migration. */
-    public string $schemaVersion = '1.7.0';
+    public string $schemaVersion = '1.8.0';
 
     /** Adds the plugin to the control panel's main menu. */
     public bool $hasCpSection = true;
@@ -90,6 +92,7 @@ class Plugin extends BasePlugin
                 'mergeTags' => MergeTags::class,
                 'payments' => Payments::class,
                 'payPal' => PayPal::class,
+                'segments' => Segments::class,
                 'subscriberCsv' => SubscriberCsv::class,
                 'subscribers' => Subscribers::class,
             ],
@@ -150,6 +153,11 @@ class Plugin extends BasePlugin
         return $this->get('payPal');
     }
 
+    public function getSegments(): Segments
+    {
+        return $this->get('segments');
+    }
+
     public function getSubscriberCsv(): SubscriberCsv
     {
         return $this->get('subscriberCsv');
@@ -190,6 +198,12 @@ class Plugin extends BasePlugin
             ];
         }
 
+        // Always there. Without the feature, the page explains it and offers the upgrade.
+        $item['subnav']['segments'] = [
+            'label' => Craft::t('newsletter-plugin', 'Segments'),
+            'url' => 'newsletter-plugin/segments',
+        ];
+
         return $item;
     }
 
@@ -229,6 +243,10 @@ class Plugin extends BasePlugin
                 $event->rules['newsletter-plugin/lists'] = 'newsletter-plugin/lists/index';
                 $event->rules['newsletter-plugin/lists/new'] = 'newsletter-plugin/lists/edit';
                 $event->rules['newsletter-plugin/lists/<listId:\d+>'] = 'newsletter-plugin/lists/edit';
+                $event->rules['newsletter-plugin/segments'] = 'newsletter-plugin/segments/index';
+                $event->rules['newsletter-plugin/segments/new'] = 'newsletter-plugin/segments/edit';
+                $event->rules['newsletter-plugin/segments/<segmentId:\d+>'] = 'newsletter-plugin/segments/view';
+                $event->rules['newsletter-plugin/segments/<segmentId:\d+>/edit'] = 'newsletter-plugin/segments/edit';
             }
         );
     }

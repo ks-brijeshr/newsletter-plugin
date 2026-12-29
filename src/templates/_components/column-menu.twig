@@ -1,0 +1,37 @@
+{#
+ # The "View" button of a table, to choose its columns and their order. column-menu.js
+ # makes it work. It has the look of the same button on Craft's own pages.
+ #
+ # Pass: columns. Each one has a name and a label. With isHidden, the table doesn't
+ # show it at first. With isRequired, it can't be hidden.
+ #}
+{% import '_includes/forms' as forms %}
+
+<button type="button" class="btn menubtn" data-icon="sliders" aria-controls="newsletter-column-menu" data-disclosure-trigger>
+    {{- 'View'|t('newsletter-plugin') -}}
+</button>
+<div id="newsletter-column-menu" class="menu menu--disclosure element-index-view-menu" data-align="right">
+    <div class="newsletter-columns">
+        <fieldset>
+            <legend class="h6">{{ 'Choose columns'|t('newsletter-plugin') }}</legend>
+            <p class="light">{{ 'Drag to change the order.'|t('newsletter-plugin') }}</p>
+            <div data-columns>
+                {% for column in columns %}
+                    <div class="element-index-view-menu-table-column">
+                        <div class="icon move"></div>
+                        {{ forms.checkbox({
+                            label: column.label,
+                            value: column.name,
+                            checked: not (column.isHidden ?? false),
+                            disabled: column.isRequired ?? false,
+                        }) }}
+                    </div>
+                {% endfor %}
+            </div>
+        </fieldset>
+    </div>
+    <div class="flex menu-footer">
+        <button type="button" class="btn" data-show-all>{{ 'Show all'|t('newsletter-plugin') }}</button>
+        <button type="button" class="btn" data-reset>{{ 'Reset to default'|t('newsletter-plugin') }}</button>
+    </div>
+</div>

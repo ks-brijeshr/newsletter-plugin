@@ -11,6 +11,7 @@ use local\newsletterplugin\db\Table;
  *
  * @property int $id
  * @property int|null $listId
+ * @property int|null $segmentId
  * @property string $name
  * @property string|null $subject
  * @property string|null $body

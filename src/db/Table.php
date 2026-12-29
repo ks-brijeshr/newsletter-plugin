@@ -20,5 +20,6 @@ final class Table
     /** Who gets which campaign, and whether their email was sent. */
     public const RECIPIENTS = '{{%newsletterplugin_recipients}}';
 
+    public const SEGMENTS = '{{%newsletterplugin_segments}}';
     public const SUBSCRIBERS = '{{%newsletterplugin_subscribers}}';
 }

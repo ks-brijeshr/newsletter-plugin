@@ -58,9 +58,24 @@ class Install extends Migration
         $this->addForeignKey(null, Table::LISTS_SUBSCRIBERS, ['listId'], Table::LISTS, ['id'], 'CASCADE');
         $this->addForeignKey(null, Table::LISTS_SUBSCRIBERS, ['subscriberId'], Table::SUBSCRIBERS, ['id'], 'CASCADE');
 
+        $this->createTable(Table::SEGMENTS, [
+            'id' => $this->primaryKey(),
+            'name' => $this->string()->notNull(),
+            'matchType' => $this->string(10)->notNull(),
+            // As JSON, because a segment's conditions are always read and saved together.
+            'conditions' => $this->text()->notNull(),
+            'dateCreated' => $this->dateTime()->notNull(),
+            'dateUpdated' => $this->dateTime()->notNull(),
+            'uid' => $this->uid(),
+        ]);
+
+        $this->createIndex(null, Table::SEGMENTS, ['name'], true);
+
         $this->createTable(Table::CAMPAIGNS, [
             'id' => $this->primaryKey(),
+            // A campaign goes to a list or to a segment, never to both.
             'listId' => $this->integer(),
+            'segmentId' => $this->integer(),
             'name' => $this->string()->notNull(),
             // Not string(), because an emoji is saved as a code with 9 characters.
             'subject' => $this->text(),
@@ -72,8 +87,9 @@ class Install extends Migration
             'uid' => $this->uid(),
         ]);
 
-        // SET NULL: deleting a list keeps its campaigns.
+        // SET NULL: deleting a list or a segment keeps its campaigns.
         $this->addForeignKey(null, Table::CAMPAIGNS, ['listId'], Table::LISTS, ['id'], 'SET NULL');
+        $this->addForeignKey(null, Table::CAMPAIGNS, ['segmentId'], Table::SEGMENTS, ['id'], 'SET NULL');
 
         $this->createTable(Table::RECIPIENTS, [
             'id' => $this->primaryKey(),
@@ -115,6 +131,7 @@ class Install extends Migration
         // First the tables that point to others, then the tables they point to.
         $this->dropTableIfExists(Table::RECIPIENTS);
         $this->dropTableIfExists(Table::CAMPAIGNS);
+        $this->dropTableIfExists(Table::SEGMENTS);
         $this->dropTableIfExists(Table::LISTS_SUBSCRIBERS);
         $this->dropTableIfExists(Table::LISTS);
         $this->dropTableIfExists(Table::SUBSCRIBERS);

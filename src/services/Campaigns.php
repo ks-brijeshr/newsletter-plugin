@@ -33,6 +33,21 @@ class Campaigns extends Component
         return array_map(fn(array $row) => $this->createCampaign($row), $rows);
     }
 
+    /**
+     * Campaigns that were sent or are being sent, newest first. Their HTML is not loaded.
+     *
+     * @return Campaign[]
+     */
+    public function getSentCampaigns(): array
+    {
+        $rows = $this->createQuery()
+            ->where(['not', ['campaigns.status' => Campaign::STATUS_DRAFT]])
+            ->orderBy(['campaigns.dateCreated' => SORT_DESC, 'campaigns.id' => SORT_DESC])
+            ->all();
+
+        return array_map(fn(array $row) => $this->createCampaign($row), $rows);
+    }
+
     public function getTotalCampaigns(): int
     {
         return (int)(new Query())->from(Table::CAMPAIGNS)->count();
@@ -75,6 +90,7 @@ class Campaigns extends Component
         $record->subject = $campaign->subject === null ? null : StringHelper::encodeMb4($campaign->subject);
         $record->body = $campaign->body === null ? null : StringHelper::encodeMb4($campaign->body);
         $record->listId = $campaign->listId;
+        $record->segmentId = $campaign->segmentId;
         $record->save(false);
 
         $campaign->id = $record->id;
@@ -113,13 +129,16 @@ class Campaigns extends Component
                 'campaigns.name',
                 'campaigns.subject',
                 'campaigns.listId',
+                'campaigns.segmentId',
                 'campaigns.status',
                 'campaigns.dateCreated',
                 'campaigns.dateSent',
                 'listName' => 'lists.name',
+                'segmentName' => 'segments.name',
             ])
             ->from(['campaigns' => Table::CAMPAIGNS])
-            // A left join, so a campaign without a list is included too.
-            ->leftJoin(['lists' => Table::LISTS], '[[lists.id]] = [[campaigns.listId]]');
+            // Left joins, because a campaign has only a list or a segment, and a draft maybe none of them.
+            ->leftJoin(['lists' => Table::LISTS], '[[lists.id]] = [[campaigns.listId]]')
+            ->leftJoin(['segments' => Table::SEGMENTS], '[[segments.id]] = [[campaigns.segmentId]]');
     }
 }

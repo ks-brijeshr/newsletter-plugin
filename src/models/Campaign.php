@@ -6,7 +6,9 @@ use Craft;
 use craft\base\Model;
 use craft\validators\StringValidator;
 use DateTime;
+use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\Plugin;
+use local\newsletterplugin\records\SegmentRecord;
 use local\newsletterplugin\records\SubscriberListRecord;
 use yii\validators\ExistValidator;
 
@@ -18,7 +20,7 @@ class Campaign extends Model
     /** For a test email: the subject and the HTML must be complete. */
     public const SCENARIO_TEST = 'test';
 
-    /** For everyone on the list: also needs the list and the unsubscribe link. */
+    /** For real: also needs a list or a segment, and the unsubscribe link. */
     public const SCENARIO_SEND = 'send';
 
     /** Still being written. Nobody got it yet. */
@@ -46,11 +48,15 @@ class Campaign extends Model
     /** The email as HTML. */
     public ?string $body = null;
 
-    /** The list that gets the campaign. null if it isn't chosen yet, or was deleted. */
+    /** The list that gets the campaign. null if a segment gets it, or if nothing is chosen yet. */
     public ?int $listId = null;
 
-    /** Read together with the campaign, to show it. Changing it does nothing. */
+    /** The segment that gets the campaign, instead of a list. */
+    public ?int $segmentId = null;
+
+    /** Read together with the campaign, to show them. Changing them does nothing. */
     public ?string $listName = null;
+    public ?string $segmentName = null;
 
     public string $status = self::STATUS_DRAFT;
     public ?DateTime $dateCreated = null;
@@ -69,13 +75,38 @@ class Campaign extends Model
         return $this->status === self::STATUS_SENDING;
     }
 
+    /** Who gets the campaign, as one value for a select field: "list:3", "segment:5", or "" if nothing is chosen. */
+    public function getAudience(): string
+    {
+        return match (true) {
+            $this->listId !== null => "list:$this->listId",
+            $this->segmentId !== null => "segment:$this->segmentId",
+            default => '',
+        };
+    }
+
+    /** Sets the list or the segment, and removes the other one. */
+    public function setAudience(string $audience): void
+    {
+        preg_match('/^(list|segment):(\d+)$/', $audience, $match);
+        [$type, $id] = $match ? [$match[1], (int)$match[2]] : [null, null];
+
+        $this->listId = $type === 'list' ? $id : null;
+        $this->segmentId = $type === 'segment' ? $id : null;
+    }
+
+    /** The name of the list or the segment. null if nothing is chosen, or it was deleted. */
+    public function getAudienceName(): ?string
+    {
+        return $this->listName ?? $this->segmentName;
+    }
+
     public function attributeLabels(): array
     {
         return [
             'name' => Craft::t('newsletter-plugin', 'Name'),
             'subject' => Craft::t('newsletter-plugin', 'Subject'),
             'body' => Craft::t('newsletter-plugin', 'Content'),
-            'listId' => Craft::t('newsletter-plugin', 'List'),
         ];
     }
 
@@ -89,6 +120,19 @@ class Campaign extends Model
                 'attribute' => $this->getAttributeLabel($attribute),
                 'tags' => implode(', ', $invalidTags),
             ]));
+        }
+    }
+
+    /** A draft can still have its segment from Pro, or the segment can use a list that was deleted. */
+    public function validateSegment(string $attribute): void
+    {
+        $plugin = Plugin::getInstance();
+
+        if (!$plugin->getFeatures()->isEnabled(Feature::SEGMENTS)) {
+            $this->addError($attribute, Craft::t('newsletter-plugin', 'Sending to a segment is a Pro feature. Choose a list instead.'));
+        } elseif (!$plugin->getSegments()->getSegmentById($this->$attribute)?->validate()) {
+            // Otherwise, "isn't on this list" would match every subscriber.
+            $this->addError($attribute, Craft::t('newsletter-plugin', 'This segment uses a list or a campaign that was deleted. Edit the segment first.'));
         }
     }
 
@@ -114,7 +158,13 @@ class Campaign extends Model
             [['subject'], 'string', 'max' => 255],
             [['subject', 'body'], 'required', 'on' => [self::SCENARIO_TEST, self::SCENARIO_SEND]],
             [['subject', 'body'], 'validateMergeTags', 'on' => [self::SCENARIO_TEST, self::SCENARIO_SEND]],
-            [['listId'], 'required', 'on' => self::SCENARIO_SEND],
+            [
+                ['listId'],
+                'required',
+                'on' => self::SCENARIO_SEND,
+                'when' => fn(self $campaign) => $campaign->segmentId === null,
+                'message' => Craft::t('newsletter-plugin', 'Choose who gets this campaign.'),
+            ],
             [['body'], 'validateUnsubscribeLink', 'on' => self::SCENARIO_SEND],
             [
                 ['listId'],
@@ -123,6 +173,15 @@ class Campaign extends Model
                 'targetAttribute' => 'id',
                 'message' => Craft::t('newsletter-plugin', 'This list was deleted in the meantime. Choose another one.'),
             ],
+            [
+                ['segmentId'],
+                ExistValidator::class,
+                'targetClass' => SegmentRecord::class,
+                'targetAttribute' => 'id',
+                'message' => Craft::t('newsletter-plugin', 'This segment was deleted in the meantime. Choose another one.'),
+            ],
+            // After the check above, so the segment exists.
+            [['segmentId'], 'validateSegment', 'on' => self::SCENARIO_SEND],
         ];
     }
 }

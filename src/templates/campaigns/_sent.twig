@@ -11,6 +11,11 @@
     <div id="newsletter-campaign-numbers">
         {% include 'newsletter-plugin/campaigns/_numbers' %}
     </div>
+    <form id="newsletter-resume-form" method="post" accept-charset="UTF-8">
+        {{ csrfInput() }}
+        {{ actionInput('newsletter-plugin/campaigns/resume') }}
+        {{ hiddenInput('campaignId', campaign.id) }}
+    </form>
 
     <hr>
 

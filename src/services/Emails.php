@@ -3,7 +3,9 @@
 namespace local\newsletterplugin\services;
 
 use Craft;
+use craft\helpers\App;
 use craft\helpers\Template;
+use craft\helpers\UrlHelper;
 use local\newsletterplugin\models\Campaign;
 use local\newsletterplugin\models\Subscriber;
 use local\newsletterplugin\Plugin;
@@ -35,7 +37,7 @@ class Emails extends Component
         return [
             [
                 'key' => self::CONFIRMATION_KEY,
-                'heading' => Craft::t('newsletter-plugin', 'When someone fills in a subscribe form with double opt-in:'),
+                'heading' => Craft::t('newsletter-plugin', 'When someone fills in a subscribe form and must confirm their email:'),
                 'subject' => Craft::t('newsletter-plugin', 'Confirm your subscription'),
                 'body' => Craft::t('newsletter-plugin', "Hello,\n\nThank you for subscribing to the newsletter of {{systemName}}. Please confirm your email:\n\n[Confirm my email]({{link}})\n\nIf you didn’t ask for this, just ignore this email. You won’t get our newsletter."),
             ],
@@ -69,6 +71,28 @@ class Emails extends Component
         }
 
         return $isSent;
+    }
+
+    /**
+     * Whether the links in a campaign have the website's full address, such as https://example.com/.
+     *
+     * Many sites send their campaigns from the terminal, because Craft's queue runs there. It has
+     * no browser that knows the address, so it must be in the site's settings.
+     */
+    public function hasFullSiteUrl(): bool
+    {
+        $site = Craft::$app->getSites()->getPrimarySite();
+        $setting = $site->getBaseUrl(false) ?? '';
+
+        // Often the setting is only the name of a variable in the .env file.
+        if (str_starts_with($setting, '$')) {
+            $setting = (string)App::env(substr($setting, 1));
+        }
+
+        // Without an own @web in Craft's config, it is the address in the browser.
+        $isFromBrowser = str_starts_with($setting, '@web') && Craft::$app->getRequest()->isWebAliasSetDynamically;
+
+        return !$isFromBrowser && UrlHelper::isAbsoluteUrl($site->getBaseUrl() ?? '');
     }
 
     /**

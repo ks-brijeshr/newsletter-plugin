@@ -9,14 +9,24 @@
 {% if canUseReports %}
     {% set rows = rows|merge([{ label: 'People who unsubscribed'|t('newsletter-plugin'), value: report.unsubscribed }]) %}
 {% endif %}
-{% if campaign.isSending() %}
+{% set isUnfinished = campaign.isSending() or campaign.isStopped() %}
+{% if isUnfinished %}
     {% set rows = rows|merge([{ label: 'People waiting'|t('newsletter-plugin'), value: report.waiting }]) %}
 {% else %}
     {% set rows = rows|merge([{ label: 'Finished'|t('newsletter-plugin'), value: campaign.dateSent|datetime('short') }]) %}
 {% endif %}
 
 {% if campaign.isSending() %}
-    <p>{{ 'The emails are going out in the background. The numbers update by themselves. If they don’t change, look under Utilities → Queue Manager.'|t('newsletter-plugin') }}</p>
+    <p>{{ 'The emails are going out in the background. The numbers update by themselves. If they don’t change for a few minutes, click “Continue sending”.'|t('newsletter-plugin') }}</p>
+{% elseif campaign.isStopped() %}
+    <p class="warning has-icon">
+        <span class="icon" aria-hidden="true"></span>
+        <span>{{ 'Sending stopped, because your mail server doesn’t accept emails. Check Settings → Email first, then continue. Nobody gets the email twice.'|t('newsletter-plugin') }}</span>
+    </p>
+{% endif %}
+{% if isUnfinished %}
+    {# Its form is in _sent.twig. A new CSRF token in here would make this part look changed every time. #}
+    <p><button type="submit" form="newsletter-resume-form" class="btn{{ campaign.isStopped() ? ' submit' }}">{{ 'Continue sending'|t('newsletter-plugin') }}</button></p>
 {% endif %}
 
 <table class="data fullwidth">

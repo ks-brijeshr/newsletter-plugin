@@ -29,12 +29,16 @@ class Campaign extends Model
     /** The emails are going out in the background. */
     public const STATUS_SENDING = 'sending';
 
+    /** The mail server refused the emails. The people who are left wait until someone continues. */
+    public const STATUS_STOPPED = 'stopped';
+
     public const STATUS_SENT = 'sent';
 
     /** Every status, with the name shown in the control panel. */
     public const STATUSES = [
         self::STATUS_DRAFT => 'Draft',
         self::STATUS_SENDING => 'Sending',
+        self::STATUS_STOPPED => 'Stopped',
         self::STATUS_SENT => 'Sent',
     ];
 
@@ -79,6 +83,11 @@ class Campaign extends Model
     public function isSending(): bool
     {
         return $this->status === self::STATUS_SENDING;
+    }
+
+    public function isStopped(): bool
+    {
+        return $this->status === self::STATUS_STOPPED;
     }
 
     /** Who gets the campaign, as one value for a select field: "list:3", "segment:5", or "" if nothing is chosen. */
@@ -149,6 +158,8 @@ class Campaign extends Model
             $this->addError($attribute, Craft::t('newsletter-plugin', 'Add a link with the merge tag {tag}, so people can unsubscribe.', [
                 'tag' => '{{ unsubscribe_url }}',
             ]));
+        } elseif (!Plugin::getInstance()->getEmails()->hasFullSiteUrl()) {
+            $this->addError($attribute, Craft::t('newsletter-plugin', 'The unsubscribe link wouldn’t work, because Craft doesn’t know your website’s address. An admin must enter it as the Base URL under Settings → Sites, such as https://example.com/ and not @web.'));
         }
     }
 

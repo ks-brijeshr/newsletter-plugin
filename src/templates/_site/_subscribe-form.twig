@@ -17,7 +17,8 @@
                 {# People who are already subscribed get no email, but they see this too. Otherwise anyone could find out who is subscribed. #}
                 {{ 'Thank you. If you aren’t subscribed yet, check your inbox. We sent you a link to confirm your email.'|t('newsletter-plugin') }}
             {% else %}
-                {{ 'Thank you for subscribing.'|t('newsletter-plugin') }}
+                {# Also shown to everyone, for the same reason. #}
+                {{ 'Thank you for subscribing. If you unsubscribed before, check your inbox. We sent you a link to confirm your email.'|t('newsletter-plugin') }}
             {% endif %}
         </p>
     {% else %}

@@ -7,40 +7,20 @@
     { label: 'Campaigns'|t('newsletter-plugin'), url: cpUrl('newsletter-plugin/campaigns') },
 ] %}
 
-{% set rows = [
-    { label: 'Status'|t('newsletter-plugin'), value: constant('STATUSES', campaign)[campaign.status]|t('newsletter-plugin') },
-    { label: 'Subject'|t('newsletter-plugin'), value: campaign.subject },
-    { label: 'Audience'|t('newsletter-plugin'), value: campaign.getAudienceName() ?? '–' },
-    { label: 'Emails sent'|t('newsletter-plugin'), value: report.sent },
-    { label: 'Emails that failed'|t('newsletter-plugin'), value: report.failed },
-] %}
-{% if canUseReports %}
-    {% set rows = rows|merge([{ label: 'People who unsubscribed'|t('newsletter-plugin'), value: report.unsubscribed }]) %}
-{% endif %}
-{% if campaign.isSending() %}
-    {% set rows = rows|merge([{ label: 'People waiting'|t('newsletter-plugin'), value: report.waiting }]) %}
-{% else %}
-    {% set rows = rows|merge([{ label: 'Finished'|t('newsletter-plugin'), value: campaign.dateSent|datetime('short') }]) %}
-{% endif %}
-
 {% block content %}
-    {% if campaign.isSending() %}
-        <p>{{ 'The emails are going out in the background. Reload this page to see how many are sent. If the numbers don’t change, look under Utilities → Queue Manager.'|t('newsletter-plugin') }}</p>
-    {% endif %}
-
-    <table class="data fullwidth">
-        <tbody>
-            {% for row in rows %}
-                <tr>
-                    <th scope="row" class="light">{{ row.label }}</th>
-                    <td>{{ row.value }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div id="newsletter-campaign-numbers">
+        {% include 'newsletter-plugin/campaigns/_numbers' %}
+    </div>
 
     <hr>
 
     {# "sandbox" stops scripts in the email from running. See _components/preview-modal. #}
     <iframe sandbox srcdoc="{{ html }}" title="{{ 'Preview'|t('newsletter-plugin') }}" width="100%" height="500"></iframe>
 {% endblock %}
+
+{% if campaign.isSending() %}
+    {% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\livecampaigns\\LiveCampaignsAsset') %}
+    {% js %}
+        NewsletterLiveCampaigns.watchNumbers(document.getElementById('newsletter-campaign-numbers'), {{ campaign.id }});
+    {% endjs %}
+{% endif %}

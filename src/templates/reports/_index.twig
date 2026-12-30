@@ -7,6 +7,7 @@
 
 {% do view.registerAssetBundle('craft\\web\\assets\\admintable\\AdminTableAsset') %}
 {% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\columnmenu\\ColumnMenuAsset') %}
+{% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\livecampaigns\\LiveCampaignsAsset') %}
 {% do view.registerTranslations('newsletter-plugin', [
     'campaign',
     'campaigns',
@@ -96,6 +97,7 @@
         columns: columnMenu.getColumns(),
         tableDataEndpoint: 'newsletter-plugin/reports/table-data',
         onQueryParams: (params) => ({ ...params, ...getFilters() }),
+        onData: (rows) => NewsletterLiveCampaigns.watchTable(table, rows),
         itemLabels: {
             singular: Craft.t('newsletter-plugin', 'campaign'),
             plural: Craft.t('newsletter-plugin', 'campaigns'),

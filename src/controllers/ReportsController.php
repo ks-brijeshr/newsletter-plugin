@@ -133,6 +133,8 @@ class ReportsController extends BaseCpController
             'title' => $campaign->name,
             'url' => UrlHelper::cpUrl("newsletter-plugin/campaigns/$campaign->id"),
             'campaignStatus' => $this->createStatusCell($campaign),
+            // Not a column. It tells live-campaigns.js to ask for new rows.
+            'isSending' => $campaign->isSending(),
             'audience' => Html::encode($campaign->getAudienceName() ?? ''),
             'dateStarted' => $formatter->asDatetime($campaign->dateStarted, Locale::LENGTH_SHORT),
             'recipients' => $formatter->asInteger($report->getRecipientCount()),

@@ -1,0 +1,31 @@
+{# The status and the numbers of a campaign. While it is being sent, live-campaigns.js replaces them every few seconds. #}
+{% set rows = [
+    { label: 'Status'|t('newsletter-plugin'), value: constant('STATUSES', campaign)[campaign.status]|t('newsletter-plugin') },
+    { label: 'Subject'|t('newsletter-plugin'), value: campaign.subject },
+    { label: 'Audience'|t('newsletter-plugin'), value: campaign.getAudienceName() ?? '–' },
+    { label: 'Emails sent'|t('newsletter-plugin'), value: report.sent },
+    { label: 'Emails that failed'|t('newsletter-plugin'), value: report.failed },
+] %}
+{% if canUseReports %}
+    {% set rows = rows|merge([{ label: 'People who unsubscribed'|t('newsletter-plugin'), value: report.unsubscribed }]) %}
+{% endif %}
+{% if campaign.isSending() %}
+    {% set rows = rows|merge([{ label: 'People waiting'|t('newsletter-plugin'), value: report.waiting }]) %}
+{% else %}
+    {% set rows = rows|merge([{ label: 'Finished'|t('newsletter-plugin'), value: campaign.dateSent|datetime('short') }]) %}
+{% endif %}
+
+{% if campaign.isSending() %}
+    <p>{{ 'The emails are going out in the background. The numbers update by themselves. If they don’t change, look under Utilities → Queue Manager.'|t('newsletter-plugin') }}</p>
+{% endif %}
+
+<table class="data fullwidth">
+    <tbody>
+        {% for row in rows %}
+            <tr>
+                <th scope="row" class="light">{{ row.label }}</th>
+                <td>{{ row.value }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

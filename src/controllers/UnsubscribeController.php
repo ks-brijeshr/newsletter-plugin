@@ -18,11 +18,13 @@ class UnsubscribeController extends BaseSiteController
     {
         $this->requirePostRequest();
 
-        $subscribers = Plugin::getInstance()->getSubscribers();
-        $subscriber = $subscribers->getSubscriberByUid($this->getText('subscriberUid'))
+        $plugin = Plugin::getInstance();
+        $subscriber = $plugin->getSubscribers()->getSubscriberByUid($this->getText('subscriberUid'))
             ?? throw new NotFoundHttpException('Subscriber not found');
 
-        $subscribers->unsubscribe($subscriber->id);
+        $plugin->getSubscribers()->unsubscribe($subscriber->id);
+        // Empty if the link isn't from a campaign, such as the one on the subscriber's page.
+        $plugin->getReports()->addUnsubscribe($subscriber->id, $this->getText('campaignUid'));
 
         // Back to the same page. It now says that the person is unsubscribed.
         return $this->redirectToPostedUrl();

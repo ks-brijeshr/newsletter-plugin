@@ -1,0 +1,130 @@
+{# The numbers of every sent campaign. Craft's own table loads the rows from ReportsController::actionTableData(). #}
+{% extends 'newsletter-plugin/_layout' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'Reports'|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'reports' %}
+
+{% do view.registerAssetBundle('craft\\web\\assets\\admintable\\AdminTableAsset') %}
+{% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\columnmenu\\ColumnMenuAsset') %}
+{% do view.registerTranslations('newsletter-plugin', [
+    'campaign',
+    'campaigns',
+    'No campaigns found. A campaign shows up here once you send it.',
+]) %}
+
+{% block actionButton %}
+    {{ parent() }}
+    {% include 'newsletter-plugin/_components/column-menu' with {
+        columns: [
+            { name: '__slot:title', label: 'Name'|t('newsletter-plugin'), isRequired: true },
+            { name: 'campaignStatus', label: 'Status'|t('newsletter-plugin') },
+            { name: 'audience', label: 'Audience'|t('newsletter-plugin') },
+            { name: 'dateStarted', label: 'Send time'|t('newsletter-plugin') },
+            { name: 'recipients', label: 'Recipients'|t('newsletter-plugin') },
+            { name: 'sent', label: 'Sent'|t('newsletter-plugin') },
+            { name: 'failed', label: 'Failed'|t('newsletter-plugin') },
+            { name: 'unsubscribed', label: 'Unsubscribed'|t('newsletter-plugin') },
+        ],
+    } only %}
+    <button type="button" id="newsletter-refresh-button" class="btn" data-icon="refresh">{{ 'Refresh'|t('newsletter-plugin') }}</button>
+    {% include 'newsletter-plugin/_components/feature-button' with {
+        id: 'newsletter-export-button',
+        label: 'Export CSV'|t('newsletter-plugin'),
+        icon: 'download',
+        url: cpUrl('newsletter-plugin/reports/export'),
+        isEnabled: canExport,
+        lockedMessage: 'Report export is a Pro feature.'|t('newsletter-plugin'),
+    } only %}
+{% endblock %}
+
+{% block content %}
+    <form id="newsletter-report-filters" class="toolbar">
+        <div class="flex">
+            <div class="flex-grow texticon search icon">
+                {{ forms.text({
+                    type: 'search',
+                    name: 'search',
+                    placeholder: 'Search by name or audience'|t('newsletter-plugin'),
+                    inputAttributes: { aria: { label: 'Search by name or audience'|t('newsletter-plugin') } },
+                }) }}
+            </div>
+            {{ forms.select({
+                name: 'status',
+                options: [
+                    { label: 'All statuses'|t('newsletter-plugin'), value: '' },
+                    { label: 'Sending'|t('newsletter-plugin'), value: 'sending' },
+                    { label: 'Sent'|t('newsletter-plugin'), value: 'sent' },
+                ],
+                inputAttributes: { aria: { label: 'Status'|t('newsletter-plugin') } },
+            }) }}
+            {% if canFilterByDate %}
+                {# The browser's own date fields always send 2026-12-31, whatever the language of the control panel. #}
+                <label for="startDate">{{ 'Send time'|t('newsletter-plugin') }}</label>
+                {{ forms.text({
+                    type: 'date',
+                    name: 'startDate',
+                    id: 'startDate',
+                    size: 10,
+                    title: 'Start date'|t('newsletter-plugin'),
+                }) }}
+                <label for="endDate">{{ 'to'|t('newsletter-plugin') }}</label>
+                {{ forms.text({
+                    type: 'date',
+                    name: 'endDate',
+                    id: 'endDate',
+                    size: 10,
+                    title: 'End date'|t('newsletter-plugin'),
+                }) }}
+            {% else %}
+                <button type="button" class="btn" data-icon="date" data-upgrade="{{ 'The date filter for reports is a Pro feature.'|t('newsletter-plugin') }}">
+                    {{- 'Send time'|t('newsletter-plugin') -}}
+                </button>
+            {% endif %}
+        </div>
+    </form>
+    <div id="newsletter-reports"></div>
+{% endblock %}
+
+{% js %}
+    const columnMenu = new NewsletterColumnMenu('newsletter-plugin.reportColumns');
+    const $filters = $('#newsletter-report-filters');
+    const getFilters = () => Object.fromEntries(new FormData($filters[0]));
+
+    const table = new Craft.VueAdminTable({
+        container: '#newsletter-reports',
+        columns: columnMenu.getColumns(),
+        tableDataEndpoint: 'newsletter-plugin/reports/table-data',
+        onQueryParams: (params) => ({ ...params, ...getFilters() }),
+        itemLabels: {
+            singular: Craft.t('newsletter-plugin', 'campaign'),
+            plural: Craft.t('newsletter-plugin', 'campaigns'),
+        },
+        emptyMessage: Craft.t('newsletter-plugin', 'No campaigns found. A campaign shows up here once you send it.'),
+        fullPane: false,
+        perPage: 50,
+    });
+
+    columnMenu.onChange = (columns) => {
+        table.instance.props.columns = columns;
+        // Vue passes the new columns on in its next step. Only then can the table read them.
+        table.instance.$nextTick(() => table.reload());
+    };
+
+    $('#newsletter-refresh-button').on('click', () => table.reload());
+
+    // The file has the same campaigns as the table. Without the feature, the button isn't a link.
+    $('a#newsletter-export-button').on('click', (event) => {
+        event.currentTarget.href = Craft.getCpUrl('newsletter-plugin/reports/export', getFilters());
+    });
+
+    let timer;
+    $filters.on('input', () => {
+        // Waits until the person stops typing.
+        clearTimeout(timer);
+        timer = setTimeout(() => table.reload(), 350);
+    });
+
+    // Enter in the search field would reload the page.
+    $filters.on('submit', (event) => event.preventDefault());
+{% endjs %}

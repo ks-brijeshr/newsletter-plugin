@@ -27,9 +27,9 @@ class SendCampaign extends BaseJob
             return;
         }
 
-        $counts = $plugin->getCampaignSender()->getCounts($campaign->id);
-        $total = array_sum($counts);
-        $done = $total - $counts['waiting'];
+        $report = $plugin->getReports()->getReport($campaign);
+        $total = $report->getRecipientCount();
+        $done = $total - $report->waiting;
 
         $this->setProgress($queue, $done / max(1, $total), Translation::prep('app', '{step, number} of {total, number}', [
             'step' => $done,

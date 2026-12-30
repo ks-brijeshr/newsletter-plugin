@@ -27,9 +27,10 @@ use yii\db\Expression;
  */
 class CampaignSender extends Component
 {
-    private const WAITING = 'waiting';
-    private const SENT = 'sent';
-    private const FAILED = 'failed';
+    /** The status of one person in the recipients table. */
+    public const WAITING = 'waiting';
+    public const SENT = 'sent';
+    public const FAILED = 'failed';
 
     /** Emails in one job. Craft's queue stops a job after 5 minutes. */
     private const BATCH_SIZE = 50;
@@ -62,7 +63,7 @@ class CampaignSender extends Component
             // Only one request can turn the draft into "sending", even if two arrive together.
             $isChanged = Db::update(
                 Table::CAMPAIGNS,
-                ['status' => Campaign::STATUS_SENDING],
+                ['status' => Campaign::STATUS_SENDING, 'dateStarted' => Db::prepareDateForDb(new DateTime())],
                 ['id' => $campaign->id, 'status' => Campaign::STATUS_DRAFT],
             ) > 0;
 
@@ -100,7 +101,7 @@ class CampaignSender extends Component
 
             if ($subscriber === null) {
                 // On a short list, a broken mail server fails for everyone before the check below.
-                if ($failedInARow && $this->getCounts($campaign->id)['sent'] === 0) {
+                if ($failedInARow && Plugin::getInstance()->getReports()->getReport($campaign)->sent === 0) {
                     $this->stop($campaign->id, $failedInARow);
                 }
 
@@ -129,27 +130,6 @@ class CampaignSender extends Component
         }
 
         return true;
-    }
-
-    /**
-     * How many people are waiting for the campaign, got it, or couldn't get it.
-     *
-     * @return array{waiting: int, sent: int, failed: int}
-     */
-    public function getCounts(int $campaignId): array
-    {
-        $counts = (new Query())
-            ->select(['status', 'COUNT(*)'])
-            ->from(Table::RECIPIENTS)
-            ->where(['campaignId' => $campaignId])
-            ->groupBy(['status'])
-            ->pairs();
-
-        return [
-            'waiting' => (int)($counts[self::WAITING] ?? 0),
-            'sent' => (int)($counts[self::SENT] ?? 0),
-            'failed' => (int)($counts[self::FAILED] ?? 0),
-        ];
     }
 
     /** The IDs of everyone who got a campaign, as a part of another query. */

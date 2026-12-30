@@ -19,19 +19,23 @@ use yii\base\Component;
  */
 class MergeTags extends Component
 {
-    /** Replaces the tags in the HTML of an email. */
-    public function replaceInHtml(string $html, Subscriber $subscriber): string
+    /**
+     * Replaces the tags in the HTML of an email.
+     *
+     * @param string|null $campaignUid Only for an email that is really sent, not for a preview or a test
+     */
+    public function replaceInHtml(string $html, Subscriber $subscriber, ?string $campaignUid = null): string
     {
         // Anyone can type HTML as their name into the subscribe form.
-        $values = array_map(fn(string $value) => Html::encode($value), $this->getValues($subscriber));
+        $values = array_map(fn(string $value) => Html::encode($value), $this->getValues($subscriber, $campaignUid));
 
         return $this->replace($html, $values);
     }
 
-    /** Replaces the tags in plain text, such as the subject. */
-    public function replaceInText(string $text, Subscriber $subscriber): string
+    /** Like replaceInHtml(), but for plain text, such as the subject. */
+    public function replaceInText(string $text, Subscriber $subscriber, ?string $campaignUid = null): string
     {
-        return $this->replace($text, $this->getValues($subscriber));
+        return $this->replace($text, $this->getValues($subscriber, $campaignUid));
     }
 
     /**
@@ -58,10 +62,10 @@ class MergeTags extends Component
      *
      * @return array<string, string>
      */
-    private function getValues(Subscriber $subscriber): array
+    private function getValues(Subscriber $subscriber, ?string $campaignUid): array
     {
         // Works in every edition, because unsubscribing must never be locked. See Feature.
-        $values = ['unsubscribe_url' => $subscriber->getUnsubscribeUrl()];
+        $values = ['unsubscribe_url' => $subscriber->getUnsubscribeUrl($campaignUid)];
 
         if (Plugin::getInstance()->getFeatures()->isEnabled(Feature::MERGE_TAGS)) {
             $values['first_name'] = $subscriber->firstName ?? '';

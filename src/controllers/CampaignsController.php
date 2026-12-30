@@ -21,13 +21,6 @@ use yii\web\Response;
  */
 class CampaignsController extends BaseCpController
 {
-    /** Colour of the dot shown next to each status. */
-    private const STATUS_COLORS = [
-        Campaign::STATUS_DRAFT => 'light',
-        Campaign::STATUS_SENDING => 'orange',
-        Campaign::STATUS_SENT => 'green',
-    ];
-
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -71,7 +64,8 @@ class CampaignsController extends BaseCpController
         if (!$campaign->isDraft()) {
             return $this->renderTemplate('newsletter-plugin/campaigns/_sent', [
                 'campaign' => $campaign,
-                'counts' => $plugin->getCampaignSender()->getCounts($campaign->id),
+                'report' => $plugin->getReports()->getReport($campaign),
+                'canUseReports' => $plugin->getFeatures()->isEnabled(Feature::REPORTS),
                 'html' => $plugin->getMergeTags()->replaceInHtml($campaign->body, $this->createReader()),
             ]);
         }
@@ -321,17 +315,13 @@ class CampaignsController extends BaseCpController
      */
     private function createTableRow(Campaign $campaign): array
     {
-        $statusLabel = Craft::t('newsletter-plugin', Campaign::STATUSES[$campaign->status]);
-
         return [
             'id' => $campaign->id,
             'title' => $campaign->name,
             'url' => UrlHelper::cpUrl("newsletter-plugin/campaigns/$campaign->id"),
             'subject' => Html::encode($campaign->subject ?? ''),
             'audience' => Html::encode($campaign->getAudienceName() ?? ''),
-            'campaignStatus' => Html::tag('span', '', [
-                'class' => ['status', self::STATUS_COLORS[$campaign->status]],
-            ]) . Html::encode($statusLabel),
+            'campaignStatus' => $this->createStatusCell($campaign),
             'dateAdded' => Craft::$app->getFormatter()->asDate($campaign->dateCreated, Locale::LENGTH_SHORT),
         ];
     }

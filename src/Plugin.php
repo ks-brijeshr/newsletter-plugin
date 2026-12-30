@@ -22,6 +22,7 @@ use local\newsletterplugin\services\Lists;
 use local\newsletterplugin\services\MergeTags;
 use local\newsletterplugin\services\Payments;
 use local\newsletterplugin\services\PayPal;
+use local\newsletterplugin\services\Reports;
 use local\newsletterplugin\services\Segments;
 use local\newsletterplugin\services\SubscriberCsv;
 use local\newsletterplugin\services\Subscribers;
@@ -42,6 +43,7 @@ use yii\base\Event;
  * @property-read MergeTags $mergeTags
  * @property-read Payments $payments
  * @property-read PayPal $payPal
+ * @property-read Reports $reports
  * @property-read Segments $segments
  * @property-read SubscriberCsv $subscriberCsv
  * @property-read Subscribers $subscribers
@@ -53,7 +55,7 @@ class Plugin extends BasePlugin
     public const EDITION_PRO = 'pro';
 
     /** Version of the plugin's database tables. Raise it with every new migration. */
-    public string $schemaVersion = '1.8.0';
+    public string $schemaVersion = '1.9.0';
 
     /** Adds the plugin to the control panel's main menu. */
     public bool $hasCpSection = true;
@@ -92,6 +94,7 @@ class Plugin extends BasePlugin
                 'mergeTags' => MergeTags::class,
                 'payments' => Payments::class,
                 'payPal' => PayPal::class,
+                'reports' => Reports::class,
                 'segments' => Segments::class,
                 'subscriberCsv' => SubscriberCsv::class,
                 'subscribers' => Subscribers::class,
@@ -153,6 +156,11 @@ class Plugin extends BasePlugin
         return $this->get('payPal');
     }
 
+    public function getReports(): Reports
+    {
+        return $this->get('reports');
+    }
+
     public function getSegments(): Segments
     {
         return $this->get('segments');
@@ -204,6 +212,13 @@ class Plugin extends BasePlugin
             'url' => 'newsletter-plugin/segments',
         ];
 
+        if ($this->getFeatures()->isEnabled(Feature::REPORTS)) {
+            $item['subnav']['reports'] = [
+                'label' => Craft::t('newsletter-plugin', 'Reports'),
+                'url' => 'newsletter-plugin/reports',
+            ];
+        }
+
         return $item;
     }
 
@@ -247,6 +262,8 @@ class Plugin extends BasePlugin
                 $event->rules['newsletter-plugin/segments/new'] = 'newsletter-plugin/segments/edit';
                 $event->rules['newsletter-plugin/segments/<segmentId:\d+>'] = 'newsletter-plugin/segments/view';
                 $event->rules['newsletter-plugin/segments/<segmentId:\d+>/edit'] = 'newsletter-plugin/segments/edit';
+                $event->rules['newsletter-plugin/reports'] = 'newsletter-plugin/reports/index';
+                $event->rules['newsletter-plugin/reports/export'] = 'newsletter-plugin/reports/export';
             }
         );
     }
@@ -262,6 +279,7 @@ class Plugin extends BasePlugin
                 // The links in emails. See Subscriber::getConfirmUrl() and getUnsubscribeUrl().
                 $event->rules['newsletter/confirm/<subscriberUid:{uid}>'] = ['template' => 'newsletter-plugin/_confirm-page'];
                 $event->rules['newsletter/unsubscribe/<subscriberUid:{uid}>'] = ['template' => 'newsletter-plugin/_unsubscribe-page'];
+                $event->rules['newsletter/unsubscribe/<subscriberUid:{uid}>/<campaignUid:{uid}>'] = ['template' => 'newsletter-plugin/_unsubscribe-page'];
                 // Without ".png", because many web servers look for a file on the disk then.
                 $event->rules['newsletter/icons/<name:\w+>'] = 'newsletter-plugin/icons/show';
             }

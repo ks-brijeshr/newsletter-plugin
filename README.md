@@ -4,8 +4,6 @@ A newsletter plugin for Craft CMS 4 with a free **Lite** edition and a paid **Pr
 
 This is a practice plugin for local sites. It is not on the Craft Plugin Store, and its payments use fake money.
 
-> **In progress:** features are being added one at a time. Subscribers, lists, segments, campaigns with a drag & drop editor, the subscribe form with double opt-in, the unsubscribe link, CSV import and export, and the PayPal payment work now. Reports come next.
-
 ## Lite and Pro
 
 | Area | Lite (free) | Pro ($99, one-time) |
@@ -158,6 +156,10 @@ Go to **Subscribers → Import CSV**. The first row of the file must have the co
 ### 7. Export subscribers to a CSV file (Pro)
 
 Go to **Subscribers → Export CSV**. The file has all your subscribers with their status and lists.
+
+### 8. Read the reports
+
+**Reports** has the numbers of every campaign that was sent: recipients, sent, failed, and people who unsubscribed with its link. Search by name or audience, or choose a status. Pro also filters by send time and exports a CSV file.
 
 ## Upgrade to Pro
 

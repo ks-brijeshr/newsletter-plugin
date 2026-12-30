@@ -17,7 +17,7 @@ final class Table
 
     public const PAYMENTS = '{{%newsletterplugin_payments}}';
 
-    /** Who gets which campaign, and whether their email was sent. */
+    /** Who gets which campaign, whether their email was sent, and whether they unsubscribed with it. */
     public const RECIPIENTS = '{{%newsletterplugin_recipients}}';
 
     public const SEGMENTS = '{{%newsletterplugin_segments}}';

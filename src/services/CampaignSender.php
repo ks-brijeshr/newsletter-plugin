@@ -14,7 +14,6 @@ use local\newsletterplugin\models\Subscriber;
 use local\newsletterplugin\models\SubscriberFilter;
 use local\newsletterplugin\Plugin;
 use yii\base\Component;
-use yii\base\Exception;
 use yii\base\InvalidArgumentException;
 use yii\db\Expression;
 
@@ -86,11 +85,35 @@ class CampaignSender extends Component
     }
 
     /**
-     * Sends the next emails of a campaign, and finishes it after the last one.
+     * Continues a campaign that stopped, or whose job is gone from Craft's queue.
+     *
+     * If its job is still running after all, the two share the people who are left, and
+     * nobody gets the email twice.
+     *
+     * @return bool false if there is nothing to continue
+     */
+    public function resume(Campaign $campaign): bool
+    {
+        if (!$campaign->isSending() && !$campaign->isStopped()) {
+            return false;
+        }
+
+        Db::update(
+            Table::CAMPAIGNS,
+            ['status' => Campaign::STATUS_SENDING],
+            ['id' => $campaign->id, 'status' => Campaign::STATUS_STOPPED],
+        );
+
+        Queue::push(new SendCampaign(['campaignId' => $campaign->id]));
+
+        return true;
+    }
+
+    /**
+     * Sends the next emails of a campaign. Finishes it after the last one, or stops it if
+     * the mail server doesn't work.
      *
      * @return bool Whether to call it again, because more people may be waiting
-     * @throws Exception if the mail server doesn't work. The people who didn't get the
-     * email are still waiting, so a new try continues with them.
      */
     public function sendNextBatch(Campaign $campaign): bool
     {
@@ -103,9 +126,10 @@ class CampaignSender extends Component
                 // On a short list, a broken mail server fails for everyone before the check below.
                 if ($failedInARow && Plugin::getInstance()->getReports()->getReport($campaign)->sent === 0) {
                     $this->stop($campaign->id, $failedInARow);
+                } else {
+                    $this->finish($campaign->id);
                 }
 
-                $this->finish($campaign->id);
                 return false;
             }
 
@@ -126,6 +150,7 @@ class CampaignSender extends Component
 
             if (count($failedInARow) === self::MAX_FAILURES_IN_A_ROW) {
                 $this->stop($campaign->id, $failedInARow);
+                return false;
             }
         }
 
@@ -199,16 +224,17 @@ class CampaignSender extends Component
     /**
      * Stops because of the mail server, and lets the people who just failed wait again.
      *
-     * Craft then shows the job as failed in its Queue Manager, with a button to retry it.
+     * The job itself doesn't fail. Otherwise, Craft's Queue Manager would have a second
+     * button to continue, and the failed job would stay there after using ours.
      *
      * @param int[] $failedIds
-     * @throws Exception always
      */
     private function stop(int $campaignId, array $failedIds): void
     {
         $this->changeStatus($campaignId, $failedIds, self::FAILED, self::WAITING);
 
-        throw new Exception('The mail server doesn’t accept emails. Check Settings → Email, then retry this job.');
+        Db::update(Table::CAMPAIGNS, ['status' => Campaign::STATUS_STOPPED], ['id' => $campaignId]);
+        Craft::error("Stopped sending campaign $campaignId, because the mail server refused every email.", __METHOD__);
     }
 
     private function finish(int $campaignId): void
@@ -219,7 +245,8 @@ class CampaignSender extends Component
         Db::update(
             Table::CAMPAIGNS,
             ['status' => Campaign::STATUS_SENT, 'dateSent' => Db::prepareDateForDb(new DateTime())],
-            ['id' => $campaignId, 'status' => Campaign::STATUS_SENDING],
+            // "Stopped" only if two jobs were running and the other one just stopped.
+            ['id' => $campaignId, 'status' => [Campaign::STATUS_SENDING, Campaign::STATUS_STOPPED]],
         );
     }
 

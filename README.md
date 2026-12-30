@@ -66,7 +66,7 @@ Every list has its own subscribe form. Open the list and choose one:
 - **Link to a ready page:** share the link in an email, on social media, or behind a button.
 - **Code for your own page:** copy it into your website's template, for example in the footer.
 
-Visitors enter their email and, if they like, their name. Someone who unsubscribed can subscribe again with the form.
+Visitors enter their email and, if they like, their name. Someone who unsubscribed can subscribe again with the form, after they confirm it with a link in an email.
 
 **Double opt-in** makes sure that an email really belongs to the person who typed it. Turn it on in the list:
 
@@ -129,8 +129,8 @@ For the unsubscribe link, use the tag as the address of a link: `<a href="{{ uns
 - The emails go out in the background, so you can close the page. The status changes from **Draft** to **Sending** and then to **Sent**. Open the campaign to see how many emails were sent and how many failed.
 - Everyone gets their own email, and nobody gets the same campaign twice. Someone who unsubscribes while the campaign is being sent doesn't get it anymore.
 - From then on, the campaign can't be changed. To stop it halfway, delete it.
-- If your mail server stops working, sending stops too. Fix the settings under **Settings → Email**, then go to **Utilities → Queue Manager** and retry the job "Sending a campaign". It continues with the people who didn't get the email yet.
-- Your site needs its full address as **Base URL** under **Settings → Sites**, such as `https://example.com/`. The unsubscribe links in the emails use it.
+- If your mail server stops working, the status changes to **Stopped**. Fix the settings under **Settings → Email**, then open the campaign and click **Continue sending**. It continues with the people who didn't get the email yet.
+- Your site needs its full address as **Base URL** under **Settings → Sites**, such as `https://example.com/`. The unsubscribe links in the emails use it, so a campaign can't be sent without it.
 
 ### 5. Let people unsubscribe
 

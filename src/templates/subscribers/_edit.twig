@@ -18,6 +18,7 @@
     {{ actionInput('newsletter-plugin/subscribers/save') }}
     {{ redirectInput('newsletter-plugin/subscribers') }}
     {% if subscriber.id %}{{ hiddenInput('subscriberId', subscriber.id) }}{% endif %}
+    {{ hiddenInput('shownStatus', shownStatus) }}
 
     {{ forms.textField({
         label: 'Email'|t('newsletter-plugin'),

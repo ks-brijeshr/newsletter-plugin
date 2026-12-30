@@ -24,6 +24,7 @@ abstract class BaseCpController extends Controller
     private const CAMPAIGN_STATUS_COLORS = [
         Campaign::STATUS_DRAFT => 'light',
         Campaign::STATUS_SENDING => 'orange',
+        Campaign::STATUS_STOPPED => 'red',
         Campaign::STATUS_SENT => 'green',
     ];
 

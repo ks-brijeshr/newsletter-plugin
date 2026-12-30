@@ -47,14 +47,18 @@
         },
 
         /** For the page of one campaign that is being sent. */
-        watchNumbers(container, campaignId) {
+        watchNumbers(container, campaignId, shownHtml = null) {
             setTimeout(async () => {
                 try {
                     const { data } = await Craft.sendActionRequest('GET', 'newsletter-plugin/campaigns/numbers', {
                         params: { campaignId, dontExtendSession },
                     });
 
-                    container.innerHTML = data.html;
+                    // Without a change, the button stays the same one, so a click or the focus isn't lost.
+                    if (data.html !== shownHtml) {
+                        container.innerHTML = data.html;
+                        shownHtml = data.html;
+                    }
 
                     if (!data.isSending) {
                         return;
@@ -66,7 +70,7 @@
                     }
                 }
 
-                this.watchNumbers(container, campaignId);
+                this.watchNumbers(container, campaignId, shownHtml);
             }, INTERVAL);
         },
     };

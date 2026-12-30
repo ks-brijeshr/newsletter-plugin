@@ -17,7 +17,7 @@ use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Control panel pages for campaigns: overview, write, preview, test, send and delete.
+ * Control panel pages for campaigns: overview, write, preview, test, send, continue and delete.
  */
 class CampaignsController extends BaseCpController
 {
@@ -149,6 +149,20 @@ class CampaignsController extends BaseCpController
             Craft::t('newsletter-plugin', 'The campaign is being sent.'),
             'campaign',
         );
+    }
+
+    /** The "Continue sending" button of a campaign that stopped. */
+    public function actionResume(): ?Response
+    {
+        $this->requirePostRequest();
+
+        $campaign = $this->findCampaign((int)$this->request->getRequiredBodyParam('campaignId'));
+
+        if (!Plugin::getInstance()->getCampaignSender()->resume($campaign)) {
+            return $this->asFailure(Craft::t('newsletter-plugin', 'This campaign was already sent.'));
+        }
+
+        return $this->asSuccess(Craft::t('newsletter-plugin', 'The campaign is being sent.'));
     }
 
     /** The email as the logged-in user would get it. Nothing is saved or sent. */

@@ -34,7 +34,7 @@
         {% set isSwitchLocked = not canTurnOnDoubleOptIn and not list.doubleOptIn %}
         {{ forms.lightswitchField({
             label: 'Double opt-in'|t('newsletter-plugin'),
-            instructions: 'New people get an email with a link to confirm their address. Until they confirm, their status is Pending and they don’t get campaigns.'|t('newsletter-plugin'),
+            instructions: 'New people get an email with a link to confirm their address. Until they confirm, their status is Pending and they don’t get campaigns. Someone who unsubscribed before always has to confirm, also when this is off.'|t('newsletter-plugin'),
             name: 'doubleOptIn',
             id: 'doubleOptIn',
             on: list.doubleOptIn,

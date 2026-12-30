@@ -209,13 +209,8 @@ class Subscribers extends Component
             return true;
         }
 
-        if (!$list->doubleOptIn) {
-            // Unlike addToList(), here the person asks for the emails, so they get them again.
-            $this->confirm($subscriber->id);
-            return true;
-        }
-
-        // The status changes only when they confirm. Someone else may have typed their email.
+        // Also without double opt-in: someone else may have typed the email of a person who
+        // unsubscribed. The status changes only when they confirm.
         if (!$plugin->getEmails()->sendConfirmation($subscriber)) {
             $new->addError('email', Craft::t('newsletter-plugin', 'We couldn’t send you the email to confirm your address. Please try again later.'));
             return false;

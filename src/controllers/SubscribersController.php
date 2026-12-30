@@ -80,6 +80,8 @@ class SubscribersController extends BaseCpController
 
         return $this->renderTemplate('newsletter-plugin/subscribers/_edit', [
             'subscriber' => $subscriber,
+            // After an error, still the status from before the first save. See actionSave().
+            'shownStatus' => $this->request->getBodyParam('shownStatus', $subscriber->status),
             'lists' => $this->getListsForField(),
         ]);
     }
@@ -95,7 +97,14 @@ class SubscribersController extends BaseCpController
         $subscriber->firstName = $this->request->getBodyParam('firstName');
         $subscriber->lastName = $this->request->getBodyParam('lastName');
         $subscriber->phone = $this->request->getBodyParam('phone');
-        $subscriber->status = $this->request->getBodyParam('status', $subscriber->status);
+
+        $status = $this->request->getBodyParam('status', $subscriber->status);
+
+        // Someone can unsubscribe while this form is open. Saving their phone number must not
+        // subscribe them again, so the status counts only if it was changed in the form.
+        if ($status !== $this->request->getBodyParam('shownStatus')) {
+            $subscriber->status = $status;
+        }
 
         // Without a lists field in the form, the subscriber keeps their lists.
         $subscriber->listIds = $this->getPostedListIds() ?? $subscriber->listIds;

@@ -1,5 +1,6 @@
 {#
  # The page behind the unsubscribe link of one person. "subscriberUid" comes from the URL.
+ # A link in a campaign also has "campaignUid", so the campaign's report can count it.
  #
  # Opening the page changes nothing. Some mail programs open every link in an email to
  # check it, and that must not unsubscribe anyone. Only the button does.
@@ -22,6 +23,7 @@
             {{ csrfInput() }}
             {{ actionInput('newsletter-plugin/unsubscribe') }}
             {{ hiddenInput('subscriberUid', subscriberUid) }}
+            {{ hiddenInput('campaignUid', campaignUid ?? '') }}
             <button type="submit">{{ 'Unsubscribe'|t('newsletter-plugin') }}</button>
         </form>
     {% else %}

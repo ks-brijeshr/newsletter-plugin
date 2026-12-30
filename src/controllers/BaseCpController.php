@@ -2,9 +2,12 @@
 
 namespace local\newsletterplugin\controllers;
 
+use Craft;
 use craft\helpers\AdminTable;
+use craft\helpers\Html;
 use craft\web\Controller;
 use local\newsletterplugin\editions\Feature;
+use local\newsletterplugin\models\Campaign;
 use local\newsletterplugin\models\Segment;
 use local\newsletterplugin\models\SubscriberList;
 use local\newsletterplugin\Plugin;
@@ -17,6 +20,13 @@ use yii\web\Response;
  */
 abstract class BaseCpController extends Controller
 {
+    /** Colour of the dot shown next to each status of a campaign. */
+    private const CAMPAIGN_STATUS_COLORS = [
+        Campaign::STATUS_DRAFT => 'light',
+        Campaign::STATUS_SENDING => 'orange',
+        Campaign::STATUS_SENT => 'green',
+    ];
+
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -50,6 +60,14 @@ abstract class BaseCpController extends Controller
             'pagination' => AdminTable::paginationLinks($page, $total, $perPage),
             'data' => $getRows(($page - 1) * $perPage, $perPage),
         ]);
+    }
+
+    /** The status of a campaign for a Craft.VueAdminTable: a coloured dot and the name. */
+    protected function createStatusCell(Campaign $campaign): string
+    {
+        return Html::tag('span', '', [
+            'class' => ['status', self::CAMPAIGN_STATUS_COLORS[$campaign->status]],
+        ]) . Html::encode(Craft::t('newsletter-plugin', Campaign::STATUSES[$campaign->status]));
     }
 
     /**

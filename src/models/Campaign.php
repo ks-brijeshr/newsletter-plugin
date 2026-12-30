@@ -40,6 +40,9 @@ class Campaign extends Model
 
     public ?int $id = null;
 
+    /** The part of an unsubscribe link that says which campaign it is from. */
+    public ?string $uid = null;
+
     /** Only for the control panel. Subscribers see the subject. */
     public ?string $name = null;
 
@@ -60,6 +63,9 @@ class Campaign extends Model
 
     public string $status = self::STATUS_DRAFT;
     public ?DateTime $dateCreated = null;
+
+    /** When someone clicked "Send now". null for a draft. */
+    public ?DateTime $dateStarted = null;
 
     /** When the last email went out. null until then. */
     public ?DateTime $dateSent = null;

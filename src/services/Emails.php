@@ -85,8 +85,8 @@ class Emails extends Component
             return Craft::$app->getMailer()
                 ->compose()
                 ->setTo($subscriber->email)
-                ->setSubject($mergeTags->replaceInText($campaign->subject, $subscriber))
-                ->setHtmlBody($mergeTags->replaceInHtml($campaign->body, $subscriber))
+                ->setSubject($mergeTags->replaceInText($campaign->subject, $subscriber, $campaign->uid))
+                ->setHtmlBody($mergeTags->replaceInHtml($campaign->body, $subscriber, $campaign->uid))
                 ->send();
         } catch (RfcComplianceException $e) {
             // Craft's email check accepts a few addresses that the mail library refuses.

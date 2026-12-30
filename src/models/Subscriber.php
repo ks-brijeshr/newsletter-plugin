@@ -76,10 +76,12 @@ class Subscriber extends Model
      * This person's own link to stop getting campaigns. Only for a saved subscriber.
      *
      * Everyone who has the link can use it, so show it only to this person and to admins.
+     *
+     * @param string|null $campaignUid The campaign that the link is in, so its report can count it
      */
-    public function getUnsubscribeUrl(): string
+    public function getUnsubscribeUrl(?string $campaignUid = null): string
     {
-        return UrlHelper::siteUrl("newsletter/unsubscribe/$this->uid");
+        return UrlHelper::siteUrl("newsletter/unsubscribe/$this->uid" . ($campaignUid ? "/$campaignUid" : ''));
     }
 
     /** False if the person is already subscribed or an admin blocked them. */

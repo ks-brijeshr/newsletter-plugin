@@ -11,11 +11,14 @@
     { label: 'Status'|t('newsletter-plugin'), value: constant('STATUSES', campaign)[campaign.status]|t('newsletter-plugin') },
     { label: 'Subject'|t('newsletter-plugin'), value: campaign.subject },
     { label: 'Audience'|t('newsletter-plugin'), value: campaign.getAudienceName() ?? '–' },
-    { label: 'Emails sent'|t('newsletter-plugin'), value: counts.sent },
-    { label: 'Emails that failed'|t('newsletter-plugin'), value: counts.failed },
+    { label: 'Emails sent'|t('newsletter-plugin'), value: report.sent },
+    { label: 'Emails that failed'|t('newsletter-plugin'), value: report.failed },
 ] %}
+{% if canUseReports %}
+    {% set rows = rows|merge([{ label: 'People who unsubscribed'|t('newsletter-plugin'), value: report.unsubscribed }]) %}
+{% endif %}
 {% if campaign.isSending() %}
-    {% set rows = rows|merge([{ label: 'People waiting'|t('newsletter-plugin'), value: counts.waiting }]) %}
+    {% set rows = rows|merge([{ label: 'People waiting'|t('newsletter-plugin'), value: report.waiting }]) %}
 {% else %}
     {% set rows = rows|merge([{ label: 'Finished'|t('newsletter-plugin'), value: campaign.dateSent|datetime('short') }]) %}
 {% endif %}

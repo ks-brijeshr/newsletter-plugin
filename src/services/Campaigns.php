@@ -7,6 +7,7 @@ use craft\helpers\Db;
 use craft\helpers\StringHelper;
 use local\newsletterplugin\db\Table;
 use local\newsletterplugin\models\Campaign;
+use local\newsletterplugin\models\CampaignFilter;
 use local\newsletterplugin\records\CampaignRecord;
 use yii\base\Component;
 use yii\base\InvalidArgumentException;
@@ -34,18 +35,25 @@ class Campaigns extends Component
     }
 
     /**
-     * Campaigns that were sent or are being sent, newest first. Their HTML is not loaded.
+     * Campaigns that were sent or are being sent, last sent first. Their HTML is not loaded.
      *
+     * @param int|null $limit null returns every campaign
      * @return Campaign[]
      */
-    public function getSentCampaigns(): array
+    public function getSentCampaigns(?CampaignFilter $filter = null, int $offset = 0, ?int $limit = null): array
     {
-        $rows = $this->createQuery()
-            ->where(['not', ['campaigns.status' => Campaign::STATUS_DRAFT]])
-            ->orderBy(['campaigns.dateCreated' => SORT_DESC, 'campaigns.id' => SORT_DESC])
+        $rows = $this->createSentQuery($filter)
+            ->orderBy(['campaigns.dateStarted' => SORT_DESC, 'campaigns.id' => SORT_DESC])
+            ->offset($offset)
+            ->limit($limit)
             ->all();
 
         return array_map(fn(array $row) => $this->createCampaign($row), $rows);
+    }
+
+    public function getTotalSentCampaigns(?CampaignFilter $filter = null): int
+    {
+        return (int)$this->createSentQuery($filter)->count();
     }
 
     public function getTotalCampaigns(): int
@@ -121,17 +129,38 @@ class Campaigns extends Component
         return preg_replace_callback('/&#x[0-9a-f]{5,6};/', fn(array $match) => html_entity_decode($match[0]), $text);
     }
 
+    private function createSentQuery(?CampaignFilter $filter): Query
+    {
+        $filter ??= new CampaignFilter();
+        $search = trim($filter->search ?? '');
+
+        return $this->createQuery()
+            ->where(['not', ['campaigns.status' => Campaign::STATUS_DRAFT]])
+            // Yii leaves out every part that is null or empty.
+            ->andFilterWhere(['campaigns.status' => $filter->status])
+            ->andFilterWhere(['>=', 'campaigns.dateStarted', Db::prepareDateForDb($filter->sentSince)])
+            ->andFilterWhere(['<', 'campaigns.dateStarted', Db::prepareDateForDb($filter->sentBefore)])
+            ->andFilterWhere([
+                'or',
+                ['like', 'campaigns.name', $search],
+                ['like', 'lists.name', $search],
+                ['like', 'segments.name', $search],
+            ]);
+    }
+
     private function createQuery(): Query
     {
         return (new Query())
             ->select([
                 'campaigns.id',
+                'campaigns.uid',
                 'campaigns.name',
                 'campaigns.subject',
                 'campaigns.listId',
                 'campaigns.segmentId',
                 'campaigns.status',
                 'campaigns.dateCreated',
+                'campaigns.dateStarted',
                 'campaigns.dateSent',
                 'listName' => 'lists.name',
                 'segmentName' => 'segments.name',

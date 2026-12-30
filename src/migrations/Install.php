@@ -81,6 +81,7 @@ class Install extends Migration
             'subject' => $this->text(),
             'body' => $this->mediumText(),
             'status' => $this->string(20)->notNull(),
+            'dateStarted' => $this->dateTime(),
             'dateSent' => $this->dateTime(),
             'dateCreated' => $this->dateTime()->notNull(),
             'dateUpdated' => $this->dateTime()->notNull(),
@@ -96,6 +97,8 @@ class Install extends Migration
             'campaignId' => $this->integer()->notNull(),
             'subscriberId' => $this->integer(),
             'status' => $this->string(20)->notNull(),
+            // Not a status, because the person still counts as sent.
+            'hasUnsubscribed' => $this->boolean()->notNull()->defaultValue(false),
         ]);
 
         // The same person can't get a campaign twice, even if something goes wrong in the code.

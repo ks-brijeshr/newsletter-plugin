@@ -5,6 +5,7 @@
 {% set selectedSubnavItem = 'campaigns' %}
 
 {% do view.registerAssetBundle('craft\\web\\assets\\admintable\\AdminTableAsset') %}
+{% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\livecampaigns\\LiveCampaignsAsset') %}
 {% do view.registerTranslations('newsletter-plugin', [
     'Added',
     'Audience',
@@ -28,7 +29,7 @@
 {% endblock %}
 
 {% js %}
-    new Craft.VueAdminTable({
+    const table = new Craft.VueAdminTable({
         container: '#newsletter-campaigns',
         columns: [
             { name: '__slot:title', title: Craft.t('newsletter-plugin', 'Name') },
@@ -38,6 +39,7 @@
             { name: 'dateAdded', title: Craft.t('newsletter-plugin', 'Added') },
         ],
         tableDataEndpoint: 'newsletter-plugin/campaigns/table-data',
+        onData: (rows) => NewsletterLiveCampaigns.watchTable(table, rows),
         deleteAction: 'newsletter-plugin/campaigns/delete',
         itemLabels: {
             singular: Craft.t('newsletter-plugin', 'campaign'),

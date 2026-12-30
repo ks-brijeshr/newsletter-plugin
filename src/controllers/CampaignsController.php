@@ -62,10 +62,7 @@ class CampaignsController extends BaseCpController
         $campaign ??= $campaignId ? $this->findCampaign($campaignId) : new Campaign();
 
         if (!$campaign->isDraft()) {
-            return $this->renderTemplate('newsletter-plugin/campaigns/_sent', [
-                'campaign' => $campaign,
-                'report' => $plugin->getReports()->getReport($campaign),
-                'canUseReports' => $plugin->getFeatures()->isEnabled(Feature::REPORTS),
+            return $this->renderTemplate('newsletter-plugin/campaigns/_sent', $this->getNumbers($campaign) + [
                 'html' => $plugin->getMergeTags()->replaceInHtml($campaign->body, $this->createReader()),
             ]);
         }
@@ -78,6 +75,23 @@ class CampaignsController extends BaseCpController
             // The editor works in the browser. Its only request, the image upload, checks the edition itself.
             'canUseEditor' => $plugin->getFeatures()->isEnabled(Feature::EMAIL_EDITOR),
             'canUploadImages' => $plugin->getImages()->getUploadVolume() !== null,
+        ]);
+    }
+
+    /**
+     * The numbers of a campaign again, for its page. live-campaigns.js asks for them while the emails go out.
+     *
+     * @throws NotFoundHttpException
+     */
+    public function actionNumbers(): Response
+    {
+        $this->requireAcceptsJson();
+
+        $campaign = $this->findCampaign((int)$this->request->getRequiredParam('campaignId'));
+
+        return $this->asJson([
+            'isSending' => $campaign->isSending(),
+            'html' => $this->getView()->renderTemplate('newsletter-plugin/campaigns/_numbers', $this->getNumbers($campaign)),
         ]);
     }
 
@@ -198,6 +212,18 @@ class CampaignsController extends BaseCpController
         }
 
         return $this->asSuccess();
+    }
+
+    /** @return array<string, mixed> Variables for campaigns/_numbers.twig */
+    private function getNumbers(Campaign $campaign): array
+    {
+        $plugin = Plugin::getInstance();
+
+        return [
+            'campaign' => $campaign,
+            'report' => $plugin->getReports()->getReport($campaign),
+            'canUseReports' => $plugin->getFeatures()->isEnabled(Feature::REPORTS),
+        ];
     }
 
     /**
@@ -322,6 +348,8 @@ class CampaignsController extends BaseCpController
             'subject' => Html::encode($campaign->subject ?? ''),
             'audience' => Html::encode($campaign->getAudienceName() ?? ''),
             'campaignStatus' => $this->createStatusCell($campaign),
+            // Not a column. It tells live-campaigns.js to ask for new rows.
+            'isSending' => $campaign->isSending(),
             'dateAdded' => Craft::$app->getFormatter()->asDate($campaign->dateCreated, Locale::LENGTH_SHORT),
         ];
     }

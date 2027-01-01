@@ -44,4 +44,21 @@ final class Feature
         self::REPORT_FILTERS => 'Report date filter',
         self::REPORT_EXPORT => 'Report export',
     ];
+
+    /** What each feature does, in one line for the overview page. */
+    public const DESCRIPTIONS = [
+        self::SUBSCRIBERS => 'Keep emails, names and phone numbers together.',
+        self::LISTS => 'Group people and choose who gets a campaign.',
+        self::CAMPAIGNS => 'Write an email, test it and send it to a list.',
+        self::EMAIL_EDITOR => 'Design emails without writing HTML.',
+        self::MERGE_TAGS => 'Greet everyone by their own name.',
+        self::FORMS => 'Let visitors subscribe on your website.',
+        self::DOUBLE_OPT_IN => 'New people confirm their email address first.',
+        self::REPORTS => 'Count sent and failed emails and unsubscribes.',
+        self::CSV_IMPORT => 'Add many subscribers at once from a file.',
+        self::CSV_EXPORT => 'Download your subscribers as a file.',
+        self::SEGMENTS => 'Send only to people who match your conditions.',
+        self::REPORT_FILTERS => 'Show only the campaigns sent between two dates.',
+        self::REPORT_EXPORT => 'Download the numbers of your campaigns as a file.',
+    ];
 }

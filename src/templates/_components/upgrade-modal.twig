@@ -16,8 +16,8 @@
 
         <p>{{ 'Pro adds:'|t('newsletter-plugin') }}</p>
         <ul>
-            {% for benefit in plugin('newsletter-plugin').features.getProBenefits() %}
-                <li>{{ benefit|t('newsletter-plugin') }}</li>
+            {% for benefit in plugin('newsletter-plugin').features.getBenefits(constant('local\\newsletterplugin\\Plugin::EDITION_PRO')) %}
+                <li>{{ benefit.label|t('newsletter-plugin') }}</li>
             {% endfor %}
         </ul>
     </div>

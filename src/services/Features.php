@@ -89,27 +89,35 @@ class Features extends Component
     }
 
     /**
-     * What a Lite site gains by upgrading, for the upgrade popup.
-     * Read from EditionMap, so the popup stays right when a feature moves.
+     * What an edition adds to the one below it, for the overview page and the upgrade popup.
+     * Read from EditionMap, so both stay right when a feature moves.
      *
-     * @return string[]
+     * @return array<int, array{label: string, description: string, max: ?int}> max is the
+     * highest number the edition allows, or null if there is no limit
      */
-    public function getProBenefits(): array
+    public function getBenefits(string $edition): array
     {
         $benefits = [];
 
         foreach (array_keys(EditionMap::LIMITS) as $limit) {
             $isLimitedInLite = $this->getLimitForEdition($limit, Plugin::EDITION_LITE) !== null;
-            $isLimitedInPro = $this->getLimitForEdition($limit, Plugin::EDITION_PRO) !== null;
 
-            if ($isLimitedInLite && !$isLimitedInPro) {
-                $benefits[] = Limit::UNLIMITED_LABELS[$limit];
+            if ($edition === Plugin::EDITION_PRO && $isLimitedInLite && $this->getLimitForEdition($limit, $edition) === null) {
+                $benefits[] = [
+                    'label' => Limit::UNLIMITED_LABELS[$limit],
+                    'description' => Limit::UNLIMITED_DESCRIPTIONS[$limit],
+                    'max' => null,
+                ];
             }
         }
 
         foreach (EditionMap::FEATURES as $feature => $minimumEdition) {
-            if ($minimumEdition === Plugin::EDITION_PRO) {
-                $benefits[] = Feature::LABELS[$feature];
+            if ($minimumEdition === $edition) {
+                $benefits[] = [
+                    'label' => Feature::LABELS[$feature],
+                    'description' => Feature::DESCRIPTIONS[$feature],
+                    'max' => EditionMap::LIMITS[$feature][$edition] ?? null,
+                ];
             }
         }
 

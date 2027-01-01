@@ -89,8 +89,8 @@ class Features extends Component
     }
 
     /**
-     * What an edition adds to the one below it, for the overview page and the upgrade popup.
-     * Read from EditionMap, so both stay right when a feature moves.
+     * What an edition adds to the one below it, for the upgrade popup.
+     * Read from EditionMap, so the popup stays right when a feature moves.
      *
      * @return array<int, array{label: string, description: string, max: ?int}> max is the
      * highest number the edition allows, or null if there is no limit

@@ -180,10 +180,6 @@ class Plugin extends BasePlugin
     public function getCpNavItem(): ?array
     {
         $item = parent::getCpNavItem();
-        $item['subnav']['overview'] = [
-            'label' => Craft::t('newsletter-plugin', 'Overview'),
-            'url' => 'newsletter-plugin',
-        ];
 
         if ($this->getFeatures()->isEnabled(Feature::CAMPAIGNS)) {
             $item['subnav']['campaigns'] = [
@@ -219,6 +215,14 @@ class Plugin extends BasePlugin
             ];
         }
 
+        if ($this->getFeatures()->canUpgrade()) {
+            // Opens a popup, not a page. Craft's menu only has links, so upgrade.js looks for this address.
+            $item['subnav']['upgrade'] = [
+                'label' => Craft::t('newsletter-plugin', 'Upgrade plan'),
+                'url' => 'newsletter-plugin#upgrade-plan',
+            ];
+        }
+
         return $item;
     }
 
@@ -243,7 +247,7 @@ class Plugin extends BasePlugin
             UrlManager::class,
             UrlManager::EVENT_REGISTER_CP_URL_RULES,
             function(RegisterUrlRulesEvent $event) {
-                $event->rules['newsletter-plugin'] = 'newsletter-plugin/overview/index';
+                $event->rules['newsletter-plugin'] = 'newsletter-plugin/campaigns/index';
                 // PayPal sends the buyer back to these two.
                 $event->rules['newsletter-plugin/payments/complete'] = 'newsletter-plugin/payments/complete';
                 $event->rules['newsletter-plugin/payments/cancel'] = 'newsletter-plugin/payments/cancel';

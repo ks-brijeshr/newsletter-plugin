@@ -1,4 +1,9 @@
-{# "Upgrade to Pro" popup. upgrade.js opens it. Included by _layout.twig on every plugin page. #}
+{#
+ # Popup that shows Lite and Pro next to each other and starts the payment. upgrade.js opens it.
+ # _layout.twig adds it to every plugin page, as long as the site doesn't have Pro.
+ #}
+{% import _self as cards %}
+{% set features = plugin('newsletter-plugin').features %}
 {% set price = constant('local\\newsletterplugin\\editions\\ProPlan::PRICE') %}
 {% set currency = constant('local\\newsletterplugin\\editions\\ProPlan::CURRENCY') %}
 {# Same rule as PaymentsController::beforeAction(). #}
@@ -6,35 +11,70 @@
 
 <div id="newsletter-upgrade-modal" class="modal fitted" role="dialog" aria-modal="true" aria-labelledby="newsletter-upgrade-title">
     <div class="body">
-        <h2 id="newsletter-upgrade-title">{{ 'Upgrade to Pro'|t('newsletter-plugin') }}</h2>
-        <p data-upgrade-message></p>
+        <div class="newsletter-upgrade-header">
+            <h1 id="newsletter-upgrade-title">{{ 'Upgrade plan'|t('newsletter-plugin') }}</h1>
+            <button type="button" class="btn" data-icon="remove" aria-label="{{ 'Close'|t('app') }}" data-upgrade-close></button>
+        </div>
+        {# A locked feature puts its own message here. #}
+        <p data-upgrade-message>{{ 'Get every feature of the plugin.'|t('newsletter-plugin') }}</p>
 
-        <p class="newsletter-upgrade-price">
-            {{ price|currency(currency) }}
-            <span class="light smalltext">{{ 'one-time payment'|t('newsletter-plugin') }}</span>
-        </p>
+        <div class="newsletter-editions">
+            <section class="newsletter-edition" aria-labelledby="newsletter-lite">
+                <header>
+                    <h2 id="newsletter-lite">{{ 'Lite'|t('newsletter-plugin') }}</h2>
+                    <span class="newsletter-edition-badge">{{ 'Your edition'|t('newsletter-plugin') }}</span>
+                </header>
+                <div class="newsletter-edition-price">
+                    <p>{{ 'Free'|t('newsletter-plugin') }}</p>
+                </div>
+                <p class="light">{{ 'Everything you need to send your first newsletter.'|t('newsletter-plugin') }}</p>
+                {{ cards.benefits(features.getBenefits(constant('local\\newsletterplugin\\Plugin::EDITION_LITE')), 'check') }}
+            </section>
 
-        <p>{{ 'Pro adds:'|t('newsletter-plugin') }}</p>
-        <ul>
-            {% for benefit in plugin('newsletter-plugin').features.getBenefits(constant('local\\newsletterplugin\\Plugin::EDITION_PRO')) %}
-                <li>{{ benefit.label|t('newsletter-plugin') }}</li>
-            {% endfor %}
-        </ul>
-    </div>
-
-    <div class="footer">
-        {% if canPay %}
-            <form class="buttons right" method="post" accept-charset="UTF-8">
-                {{ csrfInput() }}
-                {{ actionInput('newsletter-plugin/payments/start') }}
-                <button type="button" class="btn" data-upgrade-close>{{ 'Cancel'|t('app') }}</button>
-                <button type="submit" class="btn submit">{{ 'Pay with PayPal'|t('newsletter-plugin') }}</button>
-            </form>
-        {% else %}
-            <p>{{ 'Only an admin can upgrade, on a site that allows admin changes.'|t('newsletter-plugin') }}</p>
-            <div class="buttons right">
-                <button type="button" class="btn" data-upgrade-close>{{ 'Close'|t('app') }}</button>
-            </div>
-        {% endif %}
+            <section class="newsletter-edition newsletter-edition-pro" aria-labelledby="newsletter-pro">
+                <header>
+                    <h2 id="newsletter-pro">{{ 'Pro'|t('newsletter-plugin') }}</h2>
+                </header>
+                <div class="newsletter-edition-price">
+                    <p>
+                        {{ price|currency(currency) }}
+                        <span class="light">{{ 'one-time payment'|t('newsletter-plugin') }}</span>
+                    </p>
+                    {% if canPay %}
+                        <form method="post" accept-charset="UTF-8">
+                            {{ csrfInput() }}
+                            {{ actionInput('newsletter-plugin/payments/start') }}
+                            <button type="submit" class="btn submit">{{ 'Pay with PayPal'|t('newsletter-plugin') }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+                {% if not canPay %}
+                    <p class="warning has-icon">
+                        <span class="icon" aria-hidden="true"></span>
+                        <span>{{ 'Only an admin can upgrade, on a site that allows admin changes.'|t('newsletter-plugin') }}</span>
+                    </p>
+                {% endif %}
+                <p class="light">{{ 'Everything in Lite, plus:'|t('newsletter-plugin') }}</p>
+                {{ cards.benefits(features.getBenefits(constant('local\\newsletterplugin\\Plugin::EDITION_PRO')), 'secure') }}
+            </section>
+        </div>
     </div>
 </div>
+
+{# The icon is a tick for what this site can use, and a lock for what it can't use yet. #}
+{% macro benefits(benefits, icon) %}
+    <ul>
+        {% for benefit in benefits %}
+            <li>
+                <span data-icon="{{ icon }}" aria-hidden="true"></span>
+                <div>
+                    <strong>{{ benefit.label|t('newsletter-plugin') }}</strong>
+                    {% if benefit.max is not null %}
+                        <span class="newsletter-edition-limit">{{ 'Up to {max}'|t('newsletter-plugin', { max: benefit.max }) }}</span>
+                    {% endif %}
+                    <p class="light">{{ benefit.description|t('newsletter-plugin') }}</p>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}

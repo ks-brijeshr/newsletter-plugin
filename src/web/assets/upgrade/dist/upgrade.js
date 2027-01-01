@@ -1,8 +1,8 @@
 /**
- * Opens the "Upgrade to Pro" popup.
+ * Opens the popup with Lite and Pro.
  *
- * Any element with a data-upgrade attribute opens it. The attribute's value is
- * the message shown at the top, so each locked feature can explain itself:
+ * "Upgrade plan" in the menu opens it, and any element with a data-upgrade attribute. The
+ * attribute's value is the message shown at the top, so each locked feature can explain itself:
  *
  *     <button type="button" data-upgrade="CSV export is a Pro feature.">Upgrade</button>
  */
@@ -15,6 +15,7 @@
     }
 
     const message = container.querySelector('[data-upgrade-message]');
+    const defaultMessage = message.textContent;
 
     // Garnish.Modal is Craft's own popup. It handles the Esc key and keyboard focus.
     const modal = new Garnish.Modal(container, {
@@ -23,11 +24,14 @@
 
     // One listener on the document also covers buttons added to the page later.
     document.addEventListener('click', (event) => {
-        const trigger = event.target.closest('[data-upgrade]');
+        // The second part is "Upgrade plan" in the menu. See Plugin::getCpNavItem().
+        const trigger = event.target.closest('[data-upgrade], a[href$="#upgrade-plan"]');
 
         if (trigger) {
+            // The menu item is a link, and the person should stay on their page.
+            event.preventDefault();
             // textContent, not innerHTML, so the message can never run as HTML.
-            message.textContent = trigger.dataset.upgrade;
+            message.textContent = trigger.dataset.upgrade || defaultMessage;
             modal.show();
         }
     });

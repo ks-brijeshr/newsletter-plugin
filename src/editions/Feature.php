@@ -45,7 +45,7 @@ final class Feature
         self::REPORT_EXPORT => 'Report export',
     ];
 
-    /** What each feature does, in one line for the overview page. */
+    /** What each feature does, in one line for the upgrade popup. */
     public const DESCRIPTIONS = [
         self::SUBSCRIBERS => 'Keep emails, names and phone numbers together.',
         self::LISTS => 'Group people and choose who gets a campaign.',

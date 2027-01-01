@@ -18,12 +18,12 @@ final class Limit
         self::LISTS => 'The {edition} edition allows up to {max} lists.',
     ];
 
-    /** Shown in the upgrade popup and on the overview page when Pro removes the limit. */
+    /** Shown in the upgrade popup when Pro removes the limit. */
     public const UNLIMITED_LABELS = [
         self::LISTS => 'Unlimited lists',
     ];
 
-    /** Shown below the label on the overview page. */
+    /** Shown below that label. */
     public const UNLIMITED_DESCRIPTIONS = [
         self::LISTS => 'Add as many lists as you need.',
     ];

@@ -163,7 +163,7 @@ Go to **Subscribers → Export CSV**. The file has all your subscribers with the
 
 ## Upgrade to Pro
 
-First add your PayPal keys, as described in [Configure PayPal](#configure-paypal). Then open the plugin as an admin, click **Upgrade to Pro** and pay with your PayPal sandbox Personal account. Pro features unlock right after the payment.
+First add your PayPal keys, as described in [Configure PayPal](#configure-paypal). Then open the plugin as an admin, click **Upgrade plan** in the menu and pay with your PayPal sandbox Personal account. Pro features unlock right after the payment.
 
 ## Uninstall
 

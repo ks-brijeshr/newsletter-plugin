@@ -15,6 +15,7 @@ use local\newsletterplugin\editions\Feature;
 use local\newsletterplugin\models\Settings;
 use local\newsletterplugin\services\Campaigns;
 use local\newsletterplugin\services\CampaignSender;
+use local\newsletterplugin\services\Dashboard;
 use local\newsletterplugin\services\Emails;
 use local\newsletterplugin\services\Features;
 use local\newsletterplugin\services\Images;
@@ -36,6 +37,7 @@ use yii\base\Event;
  *
  * @property-read Campaigns $campaigns
  * @property-read CampaignSender $campaignSender
+ * @property-read Dashboard $dashboard
  * @property-read Emails $emails
  * @property-read Features $features
  * @property-read Images $images
@@ -87,6 +89,7 @@ class Plugin extends BasePlugin
             'components' => [
                 'campaigns' => Campaigns::class,
                 'campaignSender' => CampaignSender::class,
+                'dashboard' => Dashboard::class,
                 'emails' => Emails::class,
                 'features' => Features::class,
                 'images' => Images::class,
@@ -119,6 +122,11 @@ class Plugin extends BasePlugin
     public function getCampaignSender(): CampaignSender
     {
         return $this->get('campaignSender');
+    }
+
+    public function getDashboard(): Dashboard
+    {
+        return $this->get('dashboard');
     }
 
     public function getEmails(): Emails
@@ -180,6 +188,13 @@ class Plugin extends BasePlugin
     public function getCpNavItem(): ?array
     {
         $item = parent::getCpNavItem();
+
+        if ($this->getFeatures()->isEnabled(Feature::DASHBOARD)) {
+            $item['subnav']['dashboard'] = [
+                'label' => Craft::t('newsletter-plugin', 'Dashboard'),
+                'url' => 'newsletter-plugin',
+            ];
+        }
 
         if ($this->getFeatures()->isEnabled(Feature::CAMPAIGNS)) {
             $item['subnav']['campaigns'] = [
@@ -247,7 +262,7 @@ class Plugin extends BasePlugin
             UrlManager::class,
             UrlManager::EVENT_REGISTER_CP_URL_RULES,
             function(RegisterUrlRulesEvent $event) {
-                $event->rules['newsletter-plugin'] = 'newsletter-plugin/campaigns/index';
+                $event->rules['newsletter-plugin'] = 'newsletter-plugin/dashboard/index';
                 // PayPal sends the buyer back to these two.
                 $event->rules['newsletter-plugin/payments/complete'] = 'newsletter-plugin/payments/complete';
                 $event->rules['newsletter-plugin/payments/cancel'] = 'newsletter-plugin/payments/cancel';

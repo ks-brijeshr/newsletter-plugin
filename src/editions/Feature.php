@@ -14,6 +14,7 @@ namespace local\newsletterplugin\editions;
  */
 final class Feature
 {
+    public const DASHBOARD = 'dashboard';
     public const SUBSCRIBERS = 'subscribers';
     public const LISTS = 'lists';
     public const CAMPAIGNS = 'campaigns';
@@ -30,6 +31,7 @@ final class Feature
 
     /** Names shown to people in the control panel. */
     public const LABELS = [
+        self::DASHBOARD => 'Dashboard',
         self::SUBSCRIBERS => 'Subscribers',
         self::LISTS => 'Lists',
         self::CAMPAIGNS => 'Campaigns',
@@ -47,6 +49,7 @@ final class Feature
 
     /** What each feature does, in one line for the upgrade popup. */
     public const DESCRIPTIONS = [
+        self::DASHBOARD => 'See new subscribers and your last campaign first.',
         self::SUBSCRIBERS => 'Keep emails, names and phone numbers together.',
         self::LISTS => 'Group people and choose who gets a campaign.',
         self::CAMPAIGNS => 'Write an email, test it and send it to a list.',

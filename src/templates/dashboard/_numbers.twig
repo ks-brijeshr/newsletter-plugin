@@ -1,0 +1,56 @@
+{# Everything below the graph. While a campaign is being sent, dashboard.js replaces it every few seconds. #}
+<div class="newsletter-dashboard-columns">
+    <section>
+        <h2>{{ 'Subscribers'|t('newsletter-plugin') }}</h2>
+        <dl class="newsletter-counts">
+            {% for count in [
+                { label: 'Total'|t('newsletter-plugin'), value: subscribers.total, class: 'total' },
+                { label: 'Unsubscribed'|t('newsletter-plugin'), value: subscribers.unsubscribed, class: 'unsubscribed' },
+                { label: 'Subscribed'|t('newsletter-plugin'), value: subscribers.subscribed, class: 'subscribed' },
+                { label: 'New today'|t('newsletter-plugin'), value: subscribers.newToday, class: 'new' },
+            ] %}
+                <div>
+                    <dt>{{ count.label }}</dt>
+                    <dd class="newsletter-count-{{ count.class }}">{{ count.value|number(0) }}</dd>
+                </div>
+            {% endfor %}
+        </dl>
+    </section>
+
+    {% if canUseCampaigns %}
+        <section>
+            <h2>{{ 'Last campaign'|t('newsletter-plugin') }}</h2>
+            <div class="newsletter-last-campaign">
+                {% if lastReport %}
+                    {% set campaign = lastReport.campaign %}
+                    {% set rows = [
+                        { label: 'Recipients'|t('newsletter-plugin'), value: lastReport.getRecipientCount() },
+                        { label: 'Emails sent'|t('newsletter-plugin'), value: lastReport.sent },
+                        { label: 'Emails left'|t('newsletter-plugin'), value: lastReport.waiting },
+                        { label: 'Emails that failed'|t('newsletter-plugin'), value: lastReport.failed },
+                    ] %}
+                    {% if canUseReports %}
+                        {% set rows = rows|merge([{ label: 'People who unsubscribed'|t('newsletter-plugin'), value: lastReport.unsubscribed }]) %}
+                    {% endif %}
+
+                    <p class="newsletter-last-campaign-name">
+                        <a href="{{ cpUrl('newsletter-plugin/campaigns/' ~ campaign.id) }}">{{ campaign.name }}</a>
+                        <span>{{ statusCell|raw }}</span>
+                    </p>
+                    <dl>
+                        {% for row in rows %}
+                            <div>
+                                <dt>{{ row.label }}</dt>
+                                <dd>{{ row.value|number(0) }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                    <p class="light">{{ 'Send time: {date}'|t('newsletter-plugin', { date: campaign.dateStarted|datetime('short') }) }}</p>
+                {% else %}
+                    <p class="light">{{ 'You haven’t sent a campaign yet.'|t('newsletter-plugin') }}</p>
+                    <a class="btn" href="{{ cpUrl('newsletter-plugin/campaigns') }}">{{ 'Go to campaigns'|t('newsletter-plugin') }}</a>
+                {% endif %}
+            </div>
+        </section>
+    {% endif %}
+</div>

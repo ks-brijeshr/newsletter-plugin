@@ -1,0 +1,53 @@
+{# The dashboard of a site without subscribers: what to do first, instead of an empty graph. #}
+{% extends 'newsletter-plugin/_layout' %}
+
+{% set title = 'Dashboard'|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'dashboard' %}
+
+{% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\dashboard\\DashboardAsset') %}
+
+{% set steps = [] %}
+{% if canUseLists %}
+    {% set steps = steps|merge([{
+        title: 'Create a list'|t('newsletter-plugin'),
+        text: 'A list is a group of people, such as “Customers”. You choose the list when you send a campaign.'|t('newsletter-plugin'),
+        button: 'New list'|t('newsletter-plugin'),
+        url: 'newsletter-plugin/lists/new',
+    }]) %}
+{% endif %}
+{% if canUseSubscribers %}
+    {% set steps = steps|merge([{
+        title: 'Add subscribers'|t('newsletter-plugin'),
+        text: 'Add the people who want to get your emails, and choose their list.'|t('newsletter-plugin'),
+        button: 'New subscriber'|t('newsletter-plugin'),
+        url: 'newsletter-plugin/subscribers/new',
+    }]) %}
+{% endif %}
+{% if canUseCampaigns %}
+    {% set steps = steps|merge([{
+        title: 'Create a campaign'|t('newsletter-plugin'),
+        text: 'Write your email, send a test to yourself, and then send it to your list.'|t('newsletter-plugin'),
+        button: 'New campaign'|t('newsletter-plugin'),
+        url: 'newsletter-plugin/campaigns/new',
+    }]) %}
+{% endif %}
+
+{% block content %}
+    <div class="newsletter-dashboard">
+        {% include 'newsletter-plugin/dashboard/_greeting' only %}
+        <p class="light">{{ 'Follow these steps to send your first campaign.'|t('newsletter-plugin') }}</p>
+
+        <ol class="newsletter-first-steps">
+            {% for step in steps %}
+                <li>
+                    <span class="newsletter-step-number" aria-hidden="true">{{ loop.index }}</span>
+                    <div>
+                        <h3>{{ step.title }}</h3>
+                        <p>{{ step.text }}</p>
+                        <a class="btn" href="{{ cpUrl(step.url) }}">{{ step.button }}</a>
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+    </div>
+{% endblock %}

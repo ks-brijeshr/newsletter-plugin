@@ -8,6 +8,7 @@ This is a practice plugin for local sites. It is not on the Craft Plugin Store, 
 
 | Area | Lite (free) | Pro ($99, one-time) |
 | --- | --- | --- |
+| Dashboard | New subscribers, totals, last campaign | Same as Lite |
 | Subscribers | Add, edit, delete, status | CSV import and export |
 | Lists | Up to 3 | Unlimited |
 | Campaigns | HTML, preview, test email, merge tags, send now | Drag & drop editor, send to a segment |

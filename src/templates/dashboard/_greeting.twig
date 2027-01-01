@@ -1,0 +1,17 @@
+{# "Good morning, Ana". The time comes from the person's own computer, because the site can be in another time zone. #}
+{% set name = currentUser.friendlyName %}
+<h2 id="newsletter-greeting">{{ 'Hello, {name}'|t('newsletter-plugin', { name: name }) }}</h2>
+
+{% js %}
+    (() => {
+        const hour = new Date().getHours();
+        const greetings = {{ {
+            morning: 'Good morning, {name}'|t('newsletter-plugin', { name: name }),
+            afternoon: 'Good afternoon, {name}'|t('newsletter-plugin', { name: name }),
+            evening: 'Good evening, {name}'|t('newsletter-plugin', { name: name }),
+        }|json_encode|raw }};
+
+        document.querySelector('#newsletter-greeting').textContent =
+            greetings[hour < 12 ? 'morning' : (hour < 18 ? 'afternoon' : 'evening')];
+    })();
+{% endjs %}

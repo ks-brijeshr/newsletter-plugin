@@ -1,0 +1,46 @@
+{# The first page of the plugin. dashboard.js draws the graph with the data from DashboardController::actionGraph(). #}
+{% extends 'newsletter-plugin/_layout' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'Dashboard'|t('newsletter-plugin') %}
+{% set selectedSubnavItem = 'dashboard' %}
+
+{% do view.registerAssetBundle('local\\newsletterplugin\\web\\assets\\dashboard\\DashboardAsset') %}
+{% do view.registerTranslations('newsletter-plugin', [
+    'Couldn’t load the graph.',
+]) %}
+
+{% set rangeOptions = [] %}
+{% for value, range in ranges %}
+    {% set rangeOptions = rangeOptions|merge([{ label: range.label|t('newsletter-plugin'), value: value }]) %}
+{% endfor %}
+
+{% block content %}
+    <div id="newsletter-dashboard" class="newsletter-dashboard">
+        <div class="newsletter-dashboard-header">
+            <div>
+                {% include 'newsletter-plugin/dashboard/_greeting' only %}
+                <p class="light">{{ 'Here are some stats to help you get things done'|t('newsletter-plugin') }}</p>
+            </div>
+            <div class="flex">
+                <button type="button" class="btn" data-icon="refresh" data-refresh title="{{ 'Refresh'|t('newsletter-plugin') }}" aria-label="{{ 'Refresh'|t('newsletter-plugin') }}"></button>
+                {{ forms.select({
+                    name: 'range',
+                    options: rangeOptions,
+                    inputAttributes: { aria: { label: 'Time shown in the graph'|t('newsletter-plugin') } },
+                }) }}
+            </div>
+        </div>
+
+        <p class="newsletter-graph-legend">{{ 'New subscribers'|t('newsletter-plugin') }}</p>
+        <div class="newsletter-graph" data-graph></div>
+
+        <div data-numbers>
+            {% include 'newsletter-plugin/dashboard/_numbers' %}
+        </div>
+    </div>
+{% endblock %}
+
+{% js %}
+    new NewsletterDashboard('#newsletter-dashboard', {{ (lastReport and lastReport.campaign.isSending())|json_encode|raw }});
+{% endjs %}

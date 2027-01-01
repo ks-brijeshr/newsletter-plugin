@@ -20,6 +20,7 @@ final class EditionMap
      */
     public const FEATURES = [
         // Free
+        Feature::DASHBOARD => Plugin::EDITION_LITE,
         Feature::SUBSCRIBERS => Plugin::EDITION_LITE,
         Feature::LISTS => Plugin::EDITION_LITE,
         Feature::CAMPAIGNS => Plugin::EDITION_LITE,
